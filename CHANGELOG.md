@@ -8,6 +8,17 @@ Las notas largas de cada release (artefactos e instalación) están en
 
 ## [No publicado]
 
+### Añadido
+
+- **Pantalla en los Echo con pantalla** (Show, Hub, Spot, Fire TV): el sofá de ModoSofá con una
+  insignia según la respuesta (sin insignia al abrir, «?» ámbar al pedir confirmación, ✓ verde
+  al hacer la orden, ✕ roja si el PC no contesta) y el texto de Alexa debajo. Se dibuja con
+  gráficos vectoriales dentro de la respuesta: no depende de ninguna web y funciona con el PC
+  apagado. Hay que activar la interfaz «Alexa Presentation Language» en el skill.
+- **Modelos de Alexa en español de México y de Estados Unidos** (`alexa/modelo/es-MX.json` y
+  `es-US.json`): el de España con frases de allí («apaga la computadora», «la compu»). Un skill
+  solo responde en el idioma del Echo; con *Sync Locales* el skill sirve los tres a la vez.
+
 ## [1.0.1] - 2026-11-23
 
 ### Cambiado

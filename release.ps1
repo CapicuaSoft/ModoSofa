@@ -82,8 +82,10 @@ Move-Item (Join-Path $dist "modosofa.apk") (Join-Path $dist "modosofa-$version.a
 $artefactos += Join-Path $dist "modosofa-$version.apk"
 Move-Item (Join-Path $dist "lambda-modosofa.zip") (Join-Path $dist "lambda-modosofa-$version.zip") -Force
 $artefactos += Join-Path $dist "lambda-modosofa-$version.zip"
-Move-Item (Join-Path $dist "modelo-alexa-es-ES.json") (Join-Path $dist "modelo-alexa-es-ES-$version.json") -Force
-$artefactos += Join-Path $dist "modelo-alexa-es-ES-$version.json"
+foreach ($idioma in "es-ES", "es-MX", "es-US") {
+    Move-Item (Join-Path $dist "modelo-alexa-$idioma.json") (Join-Path $dist "modelo-alexa-$idioma-$version.json") -Force
+    $artefactos += Join-Path $dist "modelo-alexa-$idioma-$version.json"
+}
 
 $sumas = Join-Path $dist "SHA256SUMS.txt"
 # Finales de línea LF: con CRLF, «sha256sum -c» no encuentra los ficheros.

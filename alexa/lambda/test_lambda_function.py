@@ -29,11 +29,26 @@ from unittest import mock
 import lambda_function as l
 
 
-def evento(tipo="IntentRequest", intent=None, atributos=None):
+def evento(tipo="IntentRequest", intent=None, atributos=None, pantalla=False):
     peticion = {"type": tipo}
     if intent:
         peticion["intent"] = {"name": intent}
-    return {"request": peticion, "session": {"attributes": atributos or {}}}
+    interfaces = {"Alexa.Presentation.APL": {"runtime": {"maxVersion": "2024.3"}}} if pantalla else {}
+    return {
+        "request": peticion,
+        "session": {"attributes": atributos or {}},
+        "context": {"System": {"device": {"supportedInterfaces": interfaces}}},
+    }
+
+
+def estado_mostrado(respuesta):
+    directiva = respuesta["response"]["directives"][0]
+    return directiva["datasources"]["datos"]["estado"]
+
+
+def colores_dibujados(respuesta):
+    dibujo = respuesta["response"]["directives"][0]["document"]["graphics"]["sofa"]["items"]
+    return [elemento["fill"] for elemento in dibujo]
 
 
 class RespuestaFalsa(io.BytesIO):
@@ -91,6 +106,48 @@ class LambdaTests(unittest.TestCase):
         with mock.patch.object(l.urllib.request, "urlopen", side_effect=TimeoutError()):
             r = l.lambda_handler(evento(intent="CerrarJuegoIntent"), None)
         self.assertIn("encendido", r["response"]["outputSpeech"]["text"])
+
+    def test_sin_pantalla_no_envia_directivas(self):
+        with pc_responde({"habla": "Listo", "terminar": False}):
+            r = l.lambda_handler(evento("LaunchRequest"), None)
+        self.assertNotIn("directives", r["response"])
+
+    def test_evento_sin_contexto_no_revienta(self):
+        with pc_responde({"habla": "Listo", "terminar": False}):
+            r = l.lambda_handler({"request": {"type": "LaunchRequest"}}, None)
+        self.assertNotIn("directives", r["response"])
+
+    def test_bienvenida_muestra_el_sofa_sin_insignia_y_el_texto(self):
+        with pc_responde({"habla": "Modo sofá listo", "terminar": False}):
+            r = l.lambda_handler(evento("LaunchRequest", pantalla=True), None)
+        directiva = r["response"]["directives"][0]
+        self.assertEqual(directiva["type"], "Alexa.Presentation.APL.RenderDocument")
+        self.assertEqual(directiva["datasources"]["datos"]["texto"], "Modo sofá listo")
+        self.assertEqual(estado_mostrado(r), "inicio")
+        self.assertEqual(colores_dibujados(r), [l.VIOLETA])
+
+    def test_orden_hecha_muestra_insignia_verde(self):
+        with pc_responde({"habla": "Cerrando el juego", "terminar": True}):
+            r = l.lambda_handler(evento(intent="CerrarJuegoIntent", pantalla=True), None)
+        self.assertEqual(estado_mostrado(r), "hecho")
+        self.assertIn("#2fbf8f", colores_dibujados(r))
+
+    def test_pregunta_pendiente_muestra_insignia_de_pregunta(self):
+        with pc_responde({"habla": "¿Seguro?", "terminar": False, "pendiente": "equipo.apagar"}):
+            r = l.lambda_handler(evento(intent="ApagarEquipoIntent", pantalla=True), None)
+        self.assertEqual(estado_mostrado(r), "pregunta")
+
+    def test_pc_apagado_muestra_insignia_de_error(self):
+        with mock.patch.object(l.urllib.request, "urlopen", side_effect=TimeoutError()):
+            r = l.lambda_handler(evento(intent="CerrarJuegoIntent", pantalla=True), None)
+        self.assertEqual(estado_mostrado(r), "error")
+        self.assertIn("#ef5d6c", colores_dibujados(r))
+
+    def test_la_respuesta_cabe_en_el_limite_de_alexa(self):
+        # Alexa rechaza respuestas de más de 120 KB (el documento va dentro de cada respuesta).
+        with pc_responde({"habla": "x" * 500, "terminar": True}):
+            r = l.lambda_handler(evento(intent="CerrarJuegoIntent", pantalla=True), None)
+        self.assertLess(len(json.dumps(r).encode("utf-8")), 24_000)
 
     def test_fin_de_sesion_no_llama_al_pc(self):
         with mock.patch.object(l.urllib.request, "urlopen") as urlopen:

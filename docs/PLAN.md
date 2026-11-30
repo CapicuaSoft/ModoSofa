@@ -69,11 +69,11 @@ Estado: ✅ hecho · 🟡 hecho, pendiente de probar en el equipo real · ⬜ pe
 - 🟡 Pausa automática de RetroArch mientras el overlay está abierto
 - ✅ Guardián de foco: si una app de trabajo se pone delante, se minimiza y vuelve el juego
 
-### Fase 3 — Alexa (aplazada: se hará si se considera necesaria)
-- 🟡 Endpoint `/api/alexa` con token propio (confirmación para apagar/reiniciar)
-- 🟡 Lambda genérica (Python 3.13): solo reenvía el intent
-- 🟡 Modelo de interacción `es-ES` (invocación «modo sofá»)
-- 🟡 Guía de Tailscale Funnel, solo para Alexa
+### Fase 3 — Alexa
+- ✅ Endpoint `/api/alexa` con token propio (confirmación para apagar/reiniciar)
+- ✅ Lambda genérica (Python 3.13): solo reenvía el intent
+- ✅ Modelos de interacción `es-ES`, `es-MX` y `es-US` (invocación «modo sofá»; skill con los tres)
+- ✅ Tailscale Funnel, solo para Alexa · 🟡 órdenes por voz con el Echo
 - Descartado: acceso al móvil fuera de casa (`tailscale serve`); la app se usa en la red local
 
 ### Fase 4 — Extras
@@ -233,5 +233,25 @@ Pantalla de espera validada: el aviso de esperar la entrada HDMI, cerrarla con u
 1. Encender el PC apagado (S5) por Wake-on-LAN: en la BIOS del HP EliteDesk 705 G3 (F10),
    «S5 Maximum Power Savings» en Disable y «S5 Wake on LAN» en Enable.
    Primer intento: no encendió (aplazado).
-2. Alexa (fase 3), si se considera necesaria: Tailscale, Lambda y skill según
-   `docs/INSTALACION.md`. Después, apagar AlexaController del todo.
+2. Alexa por voz: activar el modo sofá y volver a trabajar ya probados (también encadenados:
+   la salida espera a que termine la entrada); faltan cerrar juego, apagar con confirmación y
+   ver la pantalla en un Echo Show de verdad.
+
+### Alexa montada (30/11/2026)
+
+- Tailscale instalado en el PC con Funnel solo para `/alexa` en el puerto 8443
+  → `http://127.0.0.1:5790/api/alexa`. Desde
+  internet: 401 sin token, respuesta del agente con el token de Alexa y 404 en el resto de rutas.
+- Lambda `modosofa-alexa` en `us-east-1` (Virginia, la recomendada para Norteamérica; Python
+  3.13, 8 s), invocable solo por el ID del skill. Es la **única** Lambda de la cuenta: se
+  borraron `AlexaController` (us-east-2), una primera `modosofa-alexa` en eu-west-1 y los roles
+  `AlexaController-role-…`, `AlexaMessageSkill-role-…` y el de la de Irlanda.
+- Skill «ModoSofá» en **es-MX** (los Echo de casa están en español de México) con es-ES y es-US
+  sincronizados (*Sync Locales*). Modelos `alexa/modelo/es-*.json`. El skill de AlexaController
+  lo borró el usuario.
+- Invocación **«modo sofá»** (se probó «control del sofá» y se volvió atrás). La cuenta usa **Alexa+**, que mandaba «abre modo sofá» y
+  «abre control del sofá» a *Casa inteligente* («el dispositivo Noche está fuera de línea»): un
+  **ambiente «Noche»** se quedaba con la orden. Con «abre la skill control del sofá» funcionó; el
+  usuario borró el ambiente y se volvió a la invocación «modo sofá».
+- Simulador: apertura, ayuda y cancelar. Desde la app de Alexa (Alexa+): **activar el modo sofá**
+  de punta a punta (15:49).

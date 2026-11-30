@@ -36,7 +36,9 @@ dotnet publish (Join-Path $raiz "src\CapicuaSoft.ModoSofa.Agente") -c Release -r
 if ($LASTEXITCODE -ne 0) { throw "Falló la publicación." }
 
 Compress-Archive (Join-Path $raiz "alexa\lambda\lambda_function.py") (Join-Path $dist "lambda-modosofa.zip")
-Copy-Item (Join-Path $raiz "alexa\modelo\es-ES.json") (Join-Path $dist "modelo-alexa-es-ES.json")
+foreach ($idioma in "es-ES", "es-MX", "es-US") {
+    Copy-Item (Join-Path $raiz "alexa\modelo\$idioma.json") (Join-Path $dist "modelo-alexa-$idioma.json")
+}
 
 $apk = Join-Path $raiz "android\app\build\outputs\apk\release\app-release.apk"
 if (Test-Path $apk) { Copy-Item $apk (Join-Path $dist "modosofa.apk") }

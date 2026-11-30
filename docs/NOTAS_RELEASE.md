@@ -19,7 +19,9 @@
 | `ModoSofa-1.0.1-win-x64-portable.zip` | La misma aplicación sin instalador | El PC |
 | `modosofa-1.0.1.apk` | App Android firmada (panel + encender el PC) | El móvil |
 | `lambda-modosofa-1.0.1.zip` | Función de AWS Lambda (Python 3.13) | AWS |
-| `modelo-alexa-es-ES-1.0.1.json` | Modelo de interacción del skill | Alexa Developer Console |
+| `modelo-alexa-es-ES-1.0.1.json` | Modelo de interacción del skill (España) | Alexa Developer Console |
+| `modelo-alexa-es-MX-1.0.1.json` | Modelo de interacción del skill (México) | Alexa Developer Console |
+| `modelo-alexa-es-US-1.0.1.json` | Modelo de interacción del skill (Estados Unidos) | Alexa Developer Console |
 | `SHA256SUMS.txt` | Sumas de comprobación (las usa la autoactualización) | — |
 
 La instalación paso a paso está en

@@ -97,22 +97,44 @@ envoltorio que sí envía el paquete Wake-on-LAN.
 Alexa necesita llegar al PC desde internet. Se expone **solo** `/api/alexa`, por otro puerto, con
 su propio token:
 
-1. Activa Funnel en tu tailnet (consola de Tailscale → *Access controls* → atributo `funnel`).
+1. Instala Tailscale en el PC (`winget install Tailscale.Tailscale`) e inicia sesión.
 2. En el PC:
    ```
    tailscale funnel --bg --https=8443 --set-path /alexa http://127.0.0.1:5790/api/alexa
    ```
+   Si Funnel no está activado en la tailnet, el comando da un enlace para activarlo (y con él
+   HTTPS y MagicDNS) y sigue solo al aceptarlo. `--bg` lo deja configurado de forma permanente.
    Comprueba con `tailscale funnel status` que la URL pública es
-   `https://<nombre-del-pc>.<tu-tailnet>.ts.net:8443/alexa`.
-3. **AWS Lambda** (Python 3.13): sube `dist/lambda-modosofa.zip` (o pega
-   `alexa/lambda/lambda_function.py`) con estas variables de entorno:
+   `https://<nombre-del-pc>.<tu-tailnet>.ts.net:8443/alexa`. La primera petición tarda unos
+   segundos mientras Tailscale saca el certificado. Sin token debe responder 401, y cualquier
+   otra ruta, 404.
+3. **AWS Lambda** (Python 3.13), en Irlanda (`eu-west-1`) para España o en Virginia
+   (`us-east-1`) para México (cualquier región funciona; la recomendada solo ahorra latencia):
+   crea la función desde cero, sube `dist/lambda-modosofa.zip` (*Código → Actualizar → Archivo
+   .zip*) y pon:
    - `MODOSOFA_URL` = la URL pública del paso anterior
    - `MODOSOFA_TOKEN` = bandeja → **Copiar token de Alexa**
-   - Tiempo de espera de la función: 8 s.
-4. **Alexa Developer Console**: crea un skill personalizado en español, pega
-   `alexa/modelo/es-ES.json` en el *JSON Editor*, compila el modelo y pon como endpoint el ARN de
-   la Lambda.
-5. Prueba: «Alexa, abre modo sofá» o «Alexa, dile a modo sofá que cierre el juego».
+   - Tiempo de espera de la función (*Configuración general*): 8 s.
+4. **Alexa Developer Console**: *Create Skill* → nombre, idioma **del Echo** (un skill solo
+   responde en el idioma del dispositivo: `es-ES` España, `es-MX` México, `es-US` Estados
+   Unidos) → *Other* → *Custom* → *Provision your own* → *Start from Scratch*. En *JSON Editor*
+   pega `alexa/modelo/<idioma>.json`, *Save* y *Build skill* (confirma el diálogo). Para servir
+   los tres españoles: *Language Settings* → *Sync Locales* con los otros dos marcados → *Save*
+   → *Build skill*. Para los Echo con pantalla: *Interfaces* → **Alexa Presentation Language**
+   activado → *Save* → *Build skill* (la Lambda dibuja el sofá con una insignia según el
+   resultado; sin esta interfaz, Alexa rechazaría la respuesta).
+5. En la Lambda, *Agregar desencadenador* → *Alexa* → *Kit de habilidades de Alexa* con el ID del
+   skill. Después, en el skill, *Endpoint* → *AWS Lambda ARN*: **borra** el ARN de plantilla que
+   trae *Default Region*, pega el de la Lambda y *Save*.
+6. *Test* → *Development* y en el simulador «abre modo sofá»: si contesta «Modo sofá listo», la
+   respuesta viene del PC. Con el Echo: «Alexa, abre modo sofá» o «Alexa, pide a modo sofá que
+   cierre el juego».
+
+**Con Alexa+** (la Alexa nueva: «Pídele a Alexa» en la app), Alexa no busca el skill por su
+nombre exacto: interpreta la frase y puede mandarla a *Casa inteligente*. Si contesta «el
+dispositivo X está fuera de línea», di **«Alexa, abre la skill modo sofá»** y revisa en la
+app los dispositivos, grupos y **ambientes** con nombres parecidos: un ambiente «Noche» se quedaba
+con la orden. El simulador de la consola usa la Alexa clásica y no tiene este problema.
 
 Apagar, reiniciar y suspender piden confirmación («¿Seguro…?» → «sí»).
 

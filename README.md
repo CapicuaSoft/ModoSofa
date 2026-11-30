@@ -72,7 +72,7 @@ src/CapicuaSoft.ModoSofa.Agente/     El ejecutable: bandeja, API, efectos Win32,
   Interfaz/              Icono de la bandeja, overlay (WebView2), pantalla de espera, QR
   wwwroot/               Panel del móvil (PWA) y menú de la tele
 tests/                   Tests del núcleo
-alexa/                   Lambda genérica y modelo de interacción es-ES
+alexa/                   Lambda genérica y modelos de interacción es-ES, es-MX y es-US
 android/                 App Android: envoltorio de la PWA + Wake-on-LAN + escáner de QR
 installer/               Instalador (Inno Setup) y los pasos que ejecuta
 tools/                   Publicación, instalación desde el repo, firewall, iconos, capturas
