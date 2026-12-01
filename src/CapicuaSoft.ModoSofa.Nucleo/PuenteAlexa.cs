@@ -41,6 +41,7 @@ public static class PuenteAlexa
         ["BajarVolumenIntent"] = new("volumen.bajar", "Volumen bajado."),
         ["SilenciarIntent"] = new("volumen.silenciar", "Hecho."),
         ["AbrirSteamIntent"] = new("steam.bigpicture", "Abriendo Steam."),
+        ["AbrirPlayniteIntent"] = new("playnite.abrir", "Abriendo Playnite."),
         ["CerrarSteamIntent"] = new("steam.cerrar", "Cerrando Steam."),
         ["AbrirEmulationStationIntent"] = new("esde.abrir", "Abriendo EmulationStation."),
         ["ApagarTeleIntent"] = new("tele.apagar", "Apagando la tele."),
@@ -54,7 +55,30 @@ public static class PuenteAlexa
 
     public const string Ayuda =
         "Puedo activar el modo sofá o volver al trabajo, cerrar o enfocar el juego, " +
-        "ajustar el volumen, abrir Steam o EmulationStation, y apagar la tele o el equipo. ¿Qué quieres hacer?";
+        "ajustar el volumen, abrir Playnite, Steam o EmulationStation, y apagar la tele o el equipo. ¿Qué quieres hacer?";
+
+    /// <summary>Nombre de invocación del skill (alexa/modelo/*.json).</summary>
+    public const string Invocacion = "modo sofá";
+
+    /// <summary>
+    /// Frases de ejemplo para la ayuda del menú en la tele: lo que se dice después de «Alexa, abre
+    /// modo sofá». En imperativo de «tú», como las del modelo (un test comprueba que cada una, con
+    /// las alternativas separadas por « / », está en alexa/modelo/*.json).
+    /// </summary>
+    public static readonly IReadOnlyList<(string Frase, string Que)> Ejemplos =
+    [
+        ("activa el modo sofá", "Entra en modo sofá"),
+        ("vuelve a trabajar", "Vuelve al modo trabajo"),
+        ("cierra el juego", "Cierra el juego o el emulador"),
+        ("enfoca el juego", "Pone el juego delante"),
+        ("sube el volumen / baja el volumen", "Ajusta el volumen"),
+        ("silencia", "Quita o pone el sonido"),
+        ("abre Playnite", "Abre Playnite"),
+        ("abre Steam", "Abre Steam Big Picture"),
+        ("abre los emuladores", "Abre EmulationStation"),
+        ("apaga la tele", "Apaga la tele"),
+        ("suspende el equipo / reinicia el equipo / apaga el equipo", "Pide confirmación: di «sí»"),
+    ];
 
     public static IEnumerable<string> IntentsConocidos => Intents.Keys;
 

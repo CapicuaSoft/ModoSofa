@@ -6,13 +6,28 @@
   <style>
     :root { --fondo:#12141c; --sup:#1d2030; --borde:#31364d; --texto:#eceef6; --tenue:#9aa0b8; --acento:#7c6cf2; --sofa:#2fbf8f; --peligro:#ef5d6c; }
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     html, body { margin: 0; height: 100%; }
     body {
       background: var(--fondo); color: var(--texto); overflow: hidden; user-select: none; cursor: default;
       font: 2.4vh/1.35 system-ui, "Segoe UI", sans-serif; display: flex; flex-direction: column; padding: 4vh 4vw;
     }
-    header { display: flex; align-items: center; gap: 1.6vw; margin-bottom: 3vh; }
+    header { display: flex; align-items: center; gap: 1.6vw; margin-bottom: 2.4vh; }
     header h1 { margin: 0; font-size: 4vh; flex: 1; }
+    nav { display: flex; align-items: center; gap: 1vw; margin-bottom: 2.4vh; }
+    nav .pestana { padding: .8vh 2vw; border-radius: 99px; font-size: 2.6vh; color: var(--tenue); background: var(--sup); border: .3vh solid transparent; }
+    nav .pestana.sel { color: var(--texto); border-color: var(--acento); background: color-mix(in srgb, var(--acento) 22%, var(--sup)); }
+    nav kbd { background: var(--sup); border: 1px solid var(--borde); color: var(--tenue); }
+    .ayuda { flex: 1; overflow-y: auto; scrollbar-width: none; scroll-behavior: smooth; font-size: 2.7vh; }
+    .ayuda::-webkit-scrollbar { display: none; }
+    .ayuda h2 { font-size: 2.4vh; color: var(--tenue); text-transform: uppercase; letter-spacing: .1em; margin: 2.6vh 0 1.2vh; }
+    .ayuda h2:first-child { margin-top: 0; }
+    .ayuda dl { display: grid; grid-template-columns: max-content 1fr; gap: 1.2vh 2.4vw; margin: 0; align-items: center; }
+    .ayuda dt { white-space: nowrap; }
+    .ayuda dd { margin: 0; color: var(--tenue); }
+    .ayuda .frase { color: var(--texto); }
+    .ayuda .nota { color: var(--tenue); font-size: 2.3vh; margin-top: 2vh; }
+    .bumper { background: var(--borde); color: var(--texto); }
     .insignia { padding: .4vh 1.2vw; border-radius: 99px; font-weight: 700; background: color-mix(in srgb, var(--sofa) 22%, transparent); color: var(--sofa); }
     .estado { color: var(--tenue); margin-bottom: 2.6vh; min-height: 3.4vh; }
     ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1vh; flex: 1; overflow-y: auto; scrollbar-width: none; scroll-behavior: smooth; }
@@ -38,32 +53,54 @@
     <h1>ModoSofá</h1>
     <span class="insignia" id="modo">—</span>
   </header>
+  <nav id="pestanas">
+    <kbd class="bumper">LB</kbd>
+    <span class="pestana sel">Menú</span>
+    <span class="pestana">Mando</span>
+    <span class="pestana">Alexa</span>
+    <kbd class="bumper">RB</kbd>
+  </nav>
   <div class="estado" id="estado"></div>
   <ul id="menu"></ul>
-  <footer>
-    <span><kbd class="a">A</kbd>Aceptar</span>
-    <span><kbd class="b">B</kbd>Volver</span>
-    <span><kbd class="cruceta">◀ ▶</kbd>Volumen</span>
-  </footer>
+  <div class="ayuda" id="ayuda" hidden></div>
+  <footer id="pie"></footer>
   <div class="mensaje" id="mensaje"></div>
 
   <script src="comun.js"></script>
   <script>
     const $ = id => document.getElementById(id);
     let estado = null;
+    let ayuda = null; // /api/ayuda: lanzador principal, atajos del mando y frases de Alexa
 
-    const PRINCIPAL = [
-      { texto: "Volver al juego", cerrar: true },
-      { texto: () => textoCerrar(), cerrarJuego: true },
-      { texto: "Enfocar juego", id: "juego.enfocar", cerrar: true },
-      { texto: "Volumen", volumen: true },
-      { texto: "Silenciar", id: "volumen.silenciar" },
-      { texto: "EmulationStation", id: "esde.abrir", cerrar: true },
-      { texto: "Steam Big Picture", id: "steam.bigpicture", cerrar: true },
-      { texto: "Guardián de foco", id: "guardian.alternar", valor: () => estado?.guardian ? "Activo" : "En pausa" },
-      { texto: "Volver a trabajar", id: "modo.trabajo", cerrar: true },
-      { texto: "Equipo…", submenu: "equipo" },
-    ];
+    // Los lanzadores, con el principal (Lanzadores.Principal) el primero.
+    const LANZADORES = {
+      Playnite: { texto: "Playnite", id: "playnite.abrir", cerrar: true },
+      Steam: { texto: "Steam Big Picture", id: "steam.bigpicture", cerrar: true },
+      EsDe: { texto: "EmulationStation", id: "esde.abrir", cerrar: true },
+    };
+    function lanzadores() {
+      const principal = ayuda?.lanzador in LANZADORES ? ayuda.lanzador : "Steam";
+      return [LANZADORES[principal], ...Object.keys(LANZADORES).filter(k => k !== principal).map(k => LANZADORES[k])];
+    }
+
+    let PRINCIPAL = construir();
+    function construir() {
+      return [
+        { texto: "Volver al juego", cerrar: true },
+        { texto: () => textoCerrar(), cerrarJuego: true },
+        { texto: "Enfocar juego", id: "juego.enfocar", cerrar: true },
+        { texto: "Volumen", volumen: true },
+        { texto: "Silenciar", id: "volumen.silenciar" },
+        ...lanzadores(),
+        { texto: "Guardián de foco", id: "guardian.alternar", valor: () => estado?.guardian ? "Activo" : "En pausa" },
+        { texto: "Volver a trabajar", id: "modo.trabajo", cerrar: true },
+        { texto: "Equipo…", submenu: "equipo" },
+      ];
+    }
+
+    // Pestañas: 0 = menú, 1 = ayuda del mando, 2 = ayuda de Alexa. LB / RB para cambiar.
+    const PESTANAS = ["Menú", "Mando", "Alexa"];
+    let pestana = 0;
     const EQUIPO = [
       { texto: "Suspender", id: "equipo.suspender", peligro: true, pregunta: "¿<b>Suspender</b> el equipo?" },
       { texto: "Reiniciar", id: "equipo.reiniciar", peligro: true, pregunta: "¿<b>Reiniciar</b> el equipo?" },
@@ -85,7 +122,67 @@
       }
     }
 
-    function cerrar() { menu = PRINCIPAL; sel = 0; confirmando = null; pintar(); window.chrome?.webview?.postMessage("cerrar"); }
+    function cerrar() { menu = PRINCIPAL; sel = 0; confirmando = null; pestana = 0; pintar(); window.chrome?.webview?.postMessage("cerrar"); }
+
+    const kbd = (clase, t) => `<kbd class="${clase}">${t}</kbd>`;
+    // LB / RB ya se ven en las pestañas de arriba: no se repiten en el pie.
+    const PIES = [
+      `<span>${kbd("a", "A")}Aceptar</span><span>${kbd("b", "B")}Volver</span><span>${kbd("cruceta", "◀ ▶")}Volumen</span>`,
+      `<span>${kbd("cruceta", "▲ ▼")}Desplazar</span><span>${kbd("b", "B")}Cerrar</span>`,
+    ];
+
+    // «Back+Start» → [Back] + [Start]
+    const botones = texto => String(texto ?? "").split("+").map(b => kbd("bumper", esc(b.trim()))).join(" + ");
+
+    function cambiarPestana(paso) {
+      if (confirmando) return;
+      pestana = (pestana + paso + PESTANAS.length) % PESTANAS.length;
+      $("ayuda").scrollTop = 0;
+      pintar();
+    }
+
+    function pintarPestanas() {
+      [...$("pestanas").querySelectorAll(".pestana")].forEach((p, i) => p.classList.toggle("sel", i === pestana));
+      $("menu").hidden = pestana !== 0;
+      $("estado").hidden = pestana !== 0;
+      $("ayuda").hidden = pestana === 0;
+      $("pie").innerHTML = PIES[pestana === 0 ? 0 : 1];
+    }
+
+    function ayudaMando() {
+      const a = ayuda;
+      const combo = esc(a?.menu?.combo ?? "Back"), seg = String(a?.menu?.segundos ?? 2).replace(".", ",");
+      const atajos = a?.atajos?.length
+        ? a.atajos.map(x => `<dt>${botones(x.combo)}</dt><dd>${esc(x.accion)}</dd>`).join("")
+        : `<dt>—</dt><dd>No hay atajos configurados (se añaden en <i>Mando.Atajos</i>).</dd>`;
+      const juegos = (a?.juegos ?? [])
+        .map(j => `<dt>${j.donde ? esc(j.donde) + ": " : ""}${j.mantener ? "mantener " : ""}${botones(j.botones)}</dt><dd>${esc(j.que)}</dd>`).join("");
+      return `
+        <h2>ModoSofá</h2>
+        <dl>
+          <dt>Mantener ${kbd("bumper", combo)} ${seg} s</dt><dd>Abre o cierra este menú, encima de cualquier juego</dd>
+        </dl>
+        <h2>Atajos directos</h2>
+        <dl>${atajos}</dl>
+        ${juegos ? `<h2>Dentro de los juegos</h2><dl>${juegos}</dl>` : ""}
+        <p class="nota">«Cerrar juego» en la pestaña Menú cierra el juego o el emulador y vuelve a ${esc(lanzadores()[0].texto)}.
+        Esta lista se amplía en <i>Mando.AyudaJuegos</i>.</p>`;
+    }
+
+    function ayudaAlexa() {
+      const a = ayuda?.alexa;
+      if (a && !a.activada) return `<p class="nota">Alexa está desactivada (<i>Alexa.Activada</i> en la configuración).</p>`;
+      const inv = esc(a?.invocacion ?? "modo sofá");
+      const ejemplos = (a?.ejemplos ?? []).map(e => `<dt class="frase">«${esc(e.frase)}»</dt><dd>${esc(e.que)}</dd>`).join("");
+      return `
+        <h2>Cómo hablarle</h2>
+        <dl>
+          <dt class="frase">«Alexa, abre ${inv}»</dt><dd>Contesta «Modo sofá listo. ¿Qué hago?» y le dices la orden</dd>
+        </dl>
+        <h2>Órdenes</h2>
+        <dl>${ejemplos}</dl>
+        <p class="nota">Si Alexa lo confunde con un aparato de casa («el dispositivo… está fuera de línea»), di «Alexa, abre <b>la skill</b> ${inv}».</p>`;
+    }
 
     function avisar(t) {
       const m = $("mensaje"); m.textContent = t; m.classList.add("visible");
@@ -93,6 +190,11 @@
     }
 
     function pintar() {
+      pintarPestanas();
+      if (pestana !== 0) {
+        $("ayuda").innerHTML = pestana === 1 ? ayudaMando() : ayudaAlexa();
+        return;
+      }
       const ul = $("menu");
       if (confirmando) {
         ul.innerHTML = `<div class="confirmar">${confirmando.pregunta}<br><br>Pulsa <kbd class="a">A</kbd> para confirmar o <kbd class="b">B</kbd> para cancelar.</div>`;
@@ -142,6 +244,16 @@
     }
 
     function boton(b) {
+      if (b === "LB") return cambiarPestana(-1);
+      if (b === "RB") return cambiarPestana(1);
+      if (pestana !== 0) {
+        // En la ayuda: la cruceta desplaza el texto y B cierra el menú.
+        const caja = $("ayuda"), salto = caja.clientHeight * 0.4;
+        if (b === "DPadUp") caja.scrollTop -= salto;
+        else if (b === "DPadDown") caja.scrollTop += salto;
+        else if (b === "B") cerrar();
+        return;
+      }
       switch (b) {
         case "DPadUp": if (!confirmando) { sel = (sel - 1 + menu.length) % menu.length; pintar(); } break;
         case "DPadDown": if (!confirmando) { sel = (sel + 1) % menu.length; pintar(); } break;
@@ -161,17 +273,29 @@
       if (!confirmando) pintar();
     }
 
+    // La ayuda depende de la configuración (lanzador, atajos): se pide cada vez que se abre el menú.
+    function cargarAyuda() {
+      return ModoSofa.api("/ayuda").then(a => {
+        ayuda = a;
+        PRINCIPAL = construir();
+        if (!confirmando && (menu !== EQUIPO)) menu = PRINCIPAL;
+        pintar();
+      }).catch(() => {});
+    }
+
     window.chrome?.webview?.addEventListener("message", e => {
       if (e.data === "abierto") {
-        menu = PRINCIPAL; sel = 0; confirmando = null; pintar();
+        menu = PRINCIPAL; sel = 0; confirmando = null; pestana = 0; pintar();
         ModoSofa.api("/estado").then(pintarEstado).catch(() => {}); // qué hay delante, al momento
+        cargarAyuda();
       }
       else if (typeof e.data === "string" && e.data.startsWith("boton:")) boton(e.data.slice(6));
     });
-    // Para probar con teclado fuera de la tele.
-    addEventListener("keydown", e => boton({ ArrowUp: "DPadUp", ArrowDown: "DPadDown", ArrowLeft: "DPadLeft", ArrowRight: "DPadRight", Enter: "A", Escape: "B" }[e.key]));
+    // Para probar con teclado fuera de la tele: flechas, Intro, Esc, y Q / E como LB / RB.
+    addEventListener("keydown", e => boton({ ArrowUp: "DPadUp", ArrowDown: "DPadDown", ArrowLeft: "DPadLeft", ArrowRight: "DPadRight", Enter: "A", Escape: "B", q: "LB", e: "RB" }[e.key]));
 
     pintar();
+    cargarAyuda();
     ModoSofa.api("/estado").then(pintarEstado).catch(() => {});
     ModoSofa.eventos({ estado: pintarEstado });
   </script>

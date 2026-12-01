@@ -10,13 +10,13 @@ Enchufas la tele y ModoSofá se encarga del resto:
 
 - deja la tele como **pantalla única** y saca el **sonido por la tele**;
 - cierra los programas de trabajo de una lista (Teams, Outlook…) y **minimiza** el resto;
-- impide que el PC se suspenda y abre **Steam Big Picture**, con una pantalla de espera en la
-  tele mientras arranca;
+- impide que el PC se suspenda y abre **Steam Big Picture** o **Playnite** a pantalla completa
+  (con Steam minimizado detrás), con una pantalla de espera en la tele mientras arranca;
 - mientras juegas, aparta cualquier ventana de trabajo que se ponga delante.
 
 Al desenchufar la tele, todo vuelve a su sitio: pantallas, audio, posición de las ventanas, los
 programas cerrados se vuelven a abrir (los que estaban en la bandeja, sin abrir su ventana), Steam
-se cierra y, si es una LG, la tele se apaga.
+y Playnite se cierran (Playnite se vuelve a abrir en escritorio si estaba abierto así) y, si es una LG, la tele se apaga.
 
 Se maneja con:
 
@@ -45,8 +45,9 @@ Para que solo avise: `"Actualizaciones": { "InstalarSolo": false }`.
 
 **Mantén `Back` 2 segundos** y aparece el menú de ModoSofá en la tele, encima de lo que esté en
 pantalla. Mientras está abierto, el juego no recibe las pulsaciones (y RetroArch se pausa).
-Desde el menú: cerrar lo que hay delante, enfocar el juego, volumen (◀ ▶), ES-DE, Steam, volver a
-trabajar y apagar o reiniciar el equipo. **B** lo cierra y devuelve el foco al juego.
+Desde el menú: cerrar lo que hay delante, enfocar el juego, volumen (◀ ▶), Playnite, Steam, ES-DE,
+volver a trabajar y apagar o reiniciar el equipo. **B** lo cierra y devuelve el foco al juego.
+Con **LB / RB** se pasa a las pestañas de ayuda: los botones del mando y las órdenes de Alexa.
 
 **«Cerrar juego»** actúa sobre lo que tienes delante:
 
@@ -54,8 +55,8 @@ trabajar y apagar o reiniciar el equipo. **B** lo cierra y devuelve el foco al j
 |---|---|---|
 | RetroArch | El juego, guardando la partida; vuelve a ES-DE | No |
 | OpenBOR (u otro de `Lanzadores.EmuladoresEsDe`) | El emulador; vuelve a ES-DE | No |
-| ES-DE | EmulationStation; vuelve a Steam | No |
-| Un juego de Steam | El juego; vuelve a Steam | Sí: lo no guardado se pierde |
+| ES-DE | EmulationStation; vuelve al lanzador (Playnite o Steam) | No |
+| Un juego | El juego; vuelve al lanzador (Playnite o Steam) | Sí: lo no guardado se pierde |
 
 `Back + Start` se descartó en las pruebas: lo usa Steam (abre su menú y su teclado en pantalla).
 En RetroArch se recomienda *mantener Start* para su menú y ninguna combinación para salir (se sale

@@ -24,6 +24,7 @@
     "volumen.subir": "M4 9h4l5-4v14l-5-4H4zm12-1v8m-3-4h6",
     "volumen.bajar": "M4 9h4l5-4v14l-5-4H4zm9 3h6",
     "volumen.silenciar": "M4 9h4l5-4v14l-5-4H4zm11 0 5 6m0-6-5 6",
+    "playnite.abrir": "M7 9h10a4 4 0 0 1 4 4v1a3 3 0 0 1-5.4 1.8L14 14h-4l-1.6 1.8A3 3 0 0 1 3 14v-1a4 4 0 0 1 4-4zm1 2v3m-1.5-1.5h3",
     "steam.bigpicture": "M3 6h18v11H3zM8 20h8",
     "esde.abrir": "M7 8h10a4 4 0 0 1 0 8H7a4 4 0 0 1 0-8zm2 2v4m-2-2h4m4 0h.01m2-1h.01",
     "steam.cerrar": "M3 6h18v11H3zm6 3 6 6m0-6-6 6",
@@ -176,7 +177,9 @@
       lista("Salidas de audio", (Array.isArray(d.audio) ? d.audio : []).map(a =>
         `<li><code>${esc(a.nombre)}</code>${a.porDefecto ? " · actual" : ""}</li>`)) +
       `<p>Audio sofá: «${esc(d.audioSofa)}»</p>` +
+      `<p>Lanzador al entrar: <b>${esc(d.lanzador)}</b></p>` +
       `<p>Steam: <code>${esc(d.steam)}</code></p>` +
+      `<p>Playnite: ${d.playnite && !d.playnite.error ? `<code>${esc(d.playnite)}</code>` : "<b>no encontrado</b>"}</p>` +
       `<p>ES-DE: ${d.esde.existe ? "encontrado" : "<b>no encontrado</b>"}</p>` +
       `<p>RetroArch: ${d.retroArch.abierto ? "abierto · comandos de red: " + esc(d.retroArch.comandosDeRed) : "cerrado"}</p>` +
       `<p>Mandos: ${d.mandos} · Versión ${esc(d.version)}</p>`;

@@ -42,8 +42,8 @@ public static class CatalogoAcciones
 
         r.Registrar(new Accion("juego.cerrar", "Cerrar juego", "Juego",
             _ => lanzadores.CerrarJuegoAsync(lanzadores.Delante(overlay.VentanaDelante), confirmado: false)));
-        // La versión confirmada: la piden el menú y el móvil tras preguntar si delante hay un juego de Steam.
-        r.Registrar(new Accion("juego.cerrar.confirmado", "Cerrar juego de Steam", "Juego",
+        // La versión confirmada: la piden el menú y el móvil tras preguntar si delante hay un juego.
+        r.Registrar(new Accion("juego.cerrar.confirmado", "Cerrar juego (confirmado)", "Juego",
             _ => lanzadores.CerrarJuegoAsync(lanzadores.Delante(overlay.VentanaDelante), confirmado: true), Peligrosa: true));
         r.Registrar(new Accion("juego.enfocar", "Enfocar juego", "Juego", _ => Sincrono(lanzadores.EnfocarActivo)));
 
@@ -54,6 +54,8 @@ public static class CatalogoAcciones
         r.Registrar(new Accion("volumen.silenciar", "Silenciar", "Volumen",
             _ => Sincrono(() => log.LogInformation(audio.AlternarSilencio() ? "Silenciado." : "Sonido activado.")), Exclusiva: false));
 
+        r.Registrar(new Accion("playnite.abrir", "Playnite", "Lanzadores",
+            ct => lanzadores.AbrirPlayniteAsync(config.Lanzadores.SteamEnSegundoPlano, ct)));
         r.Registrar(new Accion("steam.bigpicture", "Steam Big Picture", "Lanzadores", ct => lanzadores.BigPictureAsync(ct)));
         r.Registrar(new Accion("esde.abrir", "EmulationStation", "Lanzadores", ct => lanzadores.AbrirEsDeAsync(ct)));
         r.Registrar(new Accion("steam.cerrar", "Cerrar Steam", "Lanzadores", _ => lanzadores.CerrarSteamAsync()));

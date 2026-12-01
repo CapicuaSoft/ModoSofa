@@ -63,6 +63,21 @@ public static class Endpoints
 
         api.MapGet("/estado", (PanelEstado panel) => panel.Tomar());
 
+        // Ayuda del menú en la tele: atajos del mando (los configurados incluidos) y frases de Alexa.
+        api.MapGet("/ayuda", (Configuracion config, RegistroAcciones r) => new
+        {
+            lanzador = config.Lanzadores.AlEntrar().ToString(),
+            menu = new { combo = config.Mando.ComboOverlay, segundos = config.Mando.MantenerMs / 1000.0 },
+            atajos = config.Mando.Atajos.Select(a => new { combo = a.Key, accion = r.Buscar(a.Value)?.Nombre ?? a.Value }),
+            juegos = config.Mando.AyudaJuegos.Select(j => new { donde = j.Donde, botones = j.Botones, mantener = j.Mantener, que = j.Que }),
+            alexa = new
+            {
+                activada = config.Alexa.Activada,
+                invocacion = PuenteAlexa.Invocacion,
+                ejemplos = PuenteAlexa.Ejemplos.Select(e => new { frase = e.Frase, que = e.Que }),
+            },
+        });
+
         api.MapGet("/acciones", (RegistroAcciones r) =>
             r.Todas.Select(a => new { a.Id, a.Nombre, a.Grupo, a.Peligrosa }));
 
@@ -136,7 +151,9 @@ public static class Endpoints
                 tele = new { fragmento = config.Tele.NombrePantalla, conectada = Probar(() => pantallas.EstaConectada(config.Tele.NombrePantalla)) },
                 audio = Probar(() => audio.Salidas().Select(d => new { d.Nombre, d.PorDefecto })),
                 audioSofa = config.Audio.DispositivoSofa,
+                lanzador = config.Lanzadores.AlEntrar().ToString(),
                 steam = Probar(() => lanzadores.RutaSteam()),
+                playnite = Probar(() => lanzadores.RutaPlaynite()),
                 esde = new { ruta = config.Lanzadores.EsdeExe, existe = File.Exists(config.Lanzadores.EsdeExe) },
                 retroArch = new { abierto = ra.Abierto(), comandosDeRed = ra.Abierto() ? await ra.EstadoAsync() ?? "sin respuesta" : "(cerrado)" },
                 activo = Probar(() => { var a = lanzadores.Detectar(); return new { tipo = a.Tipo.ToString(), a.Nombre }; }),

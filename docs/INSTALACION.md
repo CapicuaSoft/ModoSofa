@@ -44,7 +44,11 @@ Con la tele enchufada, abre **Ajustes → Diagnóstico** en el móvil y copia lo
 | `Energia.PlanSofa` | GUID de un plan de energía (`powercfg /list`), o vacío para no tocarlo |
 | `Audio.VolumenInicialSofa` | 0-100, o -1 para no tocar el volumen |
 | `Tele.EsperaImagenS` | Segundos que se espera a que la tele muestre la entrada HDMI del PC (90) |
-| `Lanzadores.AbrirEsdeAlEntrar` | `true` para entrar en ES-DE en vez de Steam Big Picture |
+| `Lanzadores.Principal` | Qué se abre al entrar: `Steam` (Big Picture, por defecto), `Playnite` (pantalla completa) o `EsDe` |
+| `Lanzadores.PlayniteExe` | Ruta de Playnite; vacío la busca sola (la instancia abierta, `%LOCALAPPDATA%\Playnite`, `C:\Games\Playnite`) |
+| `Lanzadores.SteamEnSegundoPlano` | Con Playnite, abrir también Steam minimizado para que sus juegos arranquen sin esperar a Steam (`true`) |
+| `Lanzadores.CerrarPlayniteAlSalir` | Cerrar Playnite al volver a trabajar (`true`); si estaba abierto en escritorio al entrar, se vuelve a abrir en escritorio |
+| `Mando.AyudaJuegos` | Lo que muestra «Dentro de los juegos» en la pestaña Mando del menú: `[{ "Donde": "Dolphin (Wii)", "Botones": "L3", "Que": "Cambia la orientación del mando" }]` (`"Mantener": true` si hay que mantenerlos) |
 | `Lanzadores.PantallaEspera` | `false` para no mostrar la pantalla de espera al entrar |
 
 Por defecto entra en modo sofá al detectar la tele y vuelve al trabajo al desenchufarla

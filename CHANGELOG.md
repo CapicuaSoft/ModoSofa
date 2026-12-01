@@ -8,8 +8,21 @@ Las notas largas de cada release (artefactos e instalación) están en
 
 ## [No publicado]
 
+## [1.1.0] - 2026-11-30
+
 ### Añadido
 
+- **Playnite como lanzador** (`Lanzadores.Principal`: `Steam`, `Playnite` o `EsDe`). Con Playnite,
+  al entrar se arranca Steam minimizado en la bandeja (para que los juegos de Steam que lance
+  Playnite no esperen a Steam) y Playnite a pantalla completa (la pantalla de espera aguanta
+  hasta 3 minutos: en frío tarda casi dos). Si Playnite estaba abierto en escritorio, se cierra
+  y se abre a pantalla completa, y al volver a trabajar se vuelve a abrir en escritorio; si no,
+  se cierra con su cierre ordenado. «Cerrar juego» vuelve a Playnite, el
+  guardián no lo aparta y no se toma por un juego aunque esté en `C:\Games`. Orden de Alexa
+  «abre Playnite» (hay que subir el modelo nuevo al skill y compilarlo).
+- **Pestañas en el menú de la tele** (LB / RB): la de siempre, una con los botones del mando
+  (los de ModoSofá, los atajos configurados y los de los juegos, que se escriben en
+  `Mando.AyudaJuegos`) y otra con las órdenes de Alexa.
 - **Pantalla en los Echo con pantalla** (Show, Hub, Spot, Fire TV): el sofá de ModoSofá con una
   insignia según la respuesta (sin insignia al abrir, «?» ámbar al pedir confirmación, ✓ verde
   al hacer la orden, ✕ roja si el PC no contesta) y el texto de Alexa debajo. Se dibuja con

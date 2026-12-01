@@ -165,6 +165,48 @@ public class PuenteAlexaTests
         Assert.Null(accion);
         Assert.Null(r.Pendiente);
     }
+
+    [Fact]
+    public void Abre_Playnite()
+    {
+        var (accion, r) = PuenteAlexa.Resolver(new("AbrirPlayniteIntent", null));
+        Assert.Equal("playnite.abrir", accion);
+        Assert.True(r.Terminar);
+    }
+
+    [Fact]
+    public void Todos_los_intents_del_modelo_tienen_accion()
+    {
+        // Los tres modelos (es-ES, es-MX, es-US) deben tener los mismos intents propios, y todos
+        // deben estar en el puente: si no, Alexa entiende la frase y el PC contesta «No sé hacer eso».
+        var raiz = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+        foreach (var fichero in Directory.GetFiles(Path.Combine(raiz, "alexa", "modelo"), "*.json"))
+        {
+            using var json = System.Text.Json.JsonDocument.Parse(File.ReadAllText(fichero));
+            var intents = json.RootElement.GetProperty("interactionModel").GetProperty("languageModel").GetProperty("intents")
+                .EnumerateArray().Select(i => i.GetProperty("name").GetString()!)
+                .Where(n => !n.StartsWith("AMAZON.", StringComparison.Ordinal))
+                .Order().ToList();
+            Assert.Equal(PuenteAlexa.IntentsConocidos.Order(), intents);
+        }
+    }
+
+    [Fact]
+    public void Las_frases_de_la_ayuda_estan_en_el_modelo()
+    {
+        // Lo que enseña el menú de la tele tiene que ser algo que Alexa entienda tal cual.
+        var raiz = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+        foreach (var fichero in Directory.GetFiles(Path.Combine(raiz, "alexa", "modelo"), "*.json"))
+        {
+            using var json = System.Text.Json.JsonDocument.Parse(File.ReadAllText(fichero));
+            var muestras = json.RootElement.GetProperty("interactionModel").GetProperty("languageModel").GetProperty("intents")
+                .EnumerateArray().SelectMany(i => i.GetProperty("samples").EnumerateArray().Select(s => s.GetString()!))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var (frase, _) in PuenteAlexa.Ejemplos)
+                foreach (var alternativa in frase.Split(" / "))
+                    Assert.True(muestras.Contains(alternativa), $"«{alternativa}» no está en {Path.GetFileName(fichero)}");
+        }
+    }
 }
 
 public class RegistroAccionesTests
@@ -243,6 +285,45 @@ public class ConfiguracionTests
         Assert.DoesNotContain(d.Procesar(Botones.Back, 1900), e => e is AlternarOverlay);
         Assert.Contains(d.Procesar(Botones.Back, 2000), e => e is AlternarOverlay);
         Assert.Empty(new MandoConfig().Atajos);
+    }
+
+    [Fact]
+    public void Por_defecto_se_entra_en_Steam_con_Playnite_y_Steam_minimizado_listos()
+    {
+        var l = new LanzadoresConfig();
+        Assert.Equal(Lanzador.Steam, l.AlEntrar());
+        Assert.True(l.SteamEnSegundoPlano);
+        Assert.True(l.CerrarPlayniteAlSalir);
+    }
+
+    [Fact]
+    public void El_lanzador_se_lee_por_nombre()
+    {
+        var config = Configuracion.Deserializar("""{ "Lanzadores": { "Principal": "Playnite" } }""");
+        Assert.Equal(Lanzador.Playnite, config.Lanzadores.AlEntrar());
+        Assert.Contains("\"Principal\": \"Playnite\"", config.Serializar());
+    }
+
+    [Fact]
+    public void La_opcion_antigua_de_ES_DE_se_sigue_respetando()
+    {
+        Assert.Equal(Lanzador.EsDe, Configuracion.Deserializar("""{ "Lanzadores": { "AbrirEsdeAlEntrar": true } }""").Lanzadores.AlEntrar());
+        // Si se ha elegido otro lanzador explícitamente, manda el nuevo campo.
+        Assert.Equal(Lanzador.Playnite, Configuracion.Deserializar(
+            """{ "Lanzadores": { "AbrirEsdeAlEntrar": true, "Principal": "Playnite" } }""").Lanzadores.AlEntrar());
+    }
+
+    [Fact]
+    public void La_ayuda_de_los_juegos_trae_RetroArch_y_Steam_y_se_puede_sustituir()
+    {
+        Assert.Contains(new MandoConfig().AyudaJuegos, a => a.Donde == "RetroArch" && a.Mantener);
+
+        var config = Configuracion.Deserializar("""
+            { "Mando": { "AyudaJuegos": [ { "Donde": "Dolphin (Wii)", "Botones": "L3", "Que": "Cambia la orientación del mando" } ] } }
+            """);
+        var unica = Assert.Single(config.Mando.AyudaJuegos);
+        Assert.Equal("L3", unica.Botones);
+        Assert.False(unica.Mantener);
     }
 
     [Fact]

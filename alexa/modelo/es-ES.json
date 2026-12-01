@@ -42,6 +42,10 @@
           "samples": ["abre steam", "abrir steam", "inicia steam", "pon big picture", "abre big picture"]
         },
         {
+          "name": "AbrirPlayniteIntent",
+          "samples": ["abre playnite", "abrir playnite", "inicia playnite", "pon playnite", "abre la biblioteca de juegos"]
+        },
+        {
           "name": "CerrarSteamIntent",
           "samples": ["cierra steam", "cerrar steam", "apaga steam"]
         },

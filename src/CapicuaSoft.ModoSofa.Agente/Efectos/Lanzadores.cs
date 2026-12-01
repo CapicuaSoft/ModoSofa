@@ -23,14 +23,22 @@ using CapicuaSoft.ModoSofa.Nucleo;
 namespace CapicuaSoft.ModoSofa.Agente.Efectos;
 
 /// <summary>Emulador: otro emulador lanzado por ES-DE (OpenBOR…), que se trata como RetroArch.</summary>
-public enum TipoActivo { Ninguno, Juego, RetroArch, Emulador, EsDe, Steam }
+public enum TipoActivo { Ninguno, Juego, RetroArch, Emulador, EsDe, Playnite, Steam }
 
 public sealed record Activo(TipoActivo Tipo, string Nombre, int ProcesoId, IntPtr Hwnd);
 
-/// <summary>Steam, ES-DE, RetroArch (y los demás emuladores de ES-DE) y el juego en marcha: lanzar, enfocar y cerrar.</summary>
+/// <summary>
+/// Steam, Playnite, ES-DE, RetroArch (y los demás emuladores de ES-DE) y el juego en marcha:
+/// lanzar, enfocar y cerrar.
+/// </summary>
 public sealed class Lanzadores(Configuracion config, Ventanas ventanas, RetroArch retroArch, ILogger<Lanzadores> log)
 {
     private const string EsDe = "ES-DE";
+    public const string PlayniteFullscreen = "Playnite.FullscreenApp";
+    public const string PlayniteEscritorio = "Playnite.DesktopApp";
+
+    /// <summary>Procesos de Playnite (está en C:\Games, que es una ruta de juegos: no son juegos).</summary>
+    public static readonly string[] ProcesosPlaynite = [PlayniteFullscreen, PlayniteEscritorio, "Playnite.BrowserProcess", "Toolbox"];
 
     /// <summary>Procesos que nunca son «el juego» aunque estén bajo una ruta de juegos.</summary>
     private static readonly HashSet<string> NoJuego = new(StringComparer.OrdinalIgnoreCase)
@@ -39,6 +47,7 @@ public sealed class Lanzadores(Configuracion config, Ventanas ventanas, RetroArc
         EsDe, RetroArch.NombreProceso, "ModoSofa", "UnityCrashHandler64", "UnityCrashHandler32",
         "CrashReportClient", "EpicWebHelper", "EADesktop", "EABackgroundService", "upc", "UbisoftConnect",
         "explorer", "dwm", "ShellExperienceHost", "SearchHost", "StartMenuExperienceHost",
+        PlayniteFullscreen, PlayniteEscritorio, "Playnite.BrowserProcess", "Toolbox",
     };
 
     // --- Steam -----------------------------------------------------------------------------
@@ -125,6 +134,161 @@ public sealed class Lanzadores(Configuracion config, Ventanas ventanas, RetroArc
         log.LogInformation("Steam cerrado.");
     }
 
+    /// <summary>
+    /// Arranca Steam minimizado en la bandeja (-silent) si no está abierto, sin esperar: lanzar
+    /// steam.exe bloquea ~15 s (comprobado: retrasaba la apertura de Playnite lo mismo), así que
+    /// se lanza en otro hilo y corre mientras Playnite se abre.
+    /// </summary>
+    public void SteamEnSegundoPlano()
+    {
+        if (SteamAbierto())
+        {
+            log.LogInformation("Steam ya estaba abierto.");
+            return;
+        }
+        var ruta = RutaSteam() ?? throw new InvalidOperationException("No se encuentra steam.exe (configura Lanzadores.SteamExe).");
+        log.LogInformation("Iniciando Steam minimizado.");
+        _ = Task.Run(() =>
+        {
+            try { Process.Start(new ProcessStartInfo(ruta, "-silent") { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(ruta)! }); }
+            catch (Exception ex) { log.LogWarning(ex, "No se pudo iniciar Steam minimizado."); }
+        });
+    }
+
+    // --- Playnite --------------------------------------------------------------------------
+
+    /// <summary>Playnite.FullscreenApp.exe: la configurada, la que está en marcha o las rutas habituales.</summary>
+    public string? RutaPlaynite()
+    {
+        static string? EnCarpeta(string? carpeta) =>
+            carpeta is null ? null : Path.Combine(carpeta, PlayniteFullscreen + ".exe") is var exe && File.Exists(exe) ? exe : null;
+
+        var configurada = config.Lanzadores.PlayniteExe;
+        if (!string.IsNullOrWhiteSpace(configurada))
+            return File.Exists(configurada) && configurada.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
+                ? Path.Combine(Path.GetDirectoryName(configurada)!, PlayniteFullscreen + ".exe")
+                : EnCarpeta(configurada);
+
+        foreach (var nombre in ProcesosPlaynite)
+            foreach (var p in Process.GetProcessesByName(nombre))
+                if (EnCarpeta(Path.GetDirectoryName(Nativo.RutaProceso(p.Id))) is { } enMarcha) return enMarcha;
+
+        return EnCarpeta(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Playnite"))
+            ?? EnCarpeta(@"C:\Games\Playnite");
+    }
+
+    public static bool PlayniteEnEscritorio() => Process.GetProcessesByName(PlayniteEscritorio).Length > 0;
+    public static bool PlayniteAbierto() => Process.GetProcessesByName(PlayniteFullscreen).Length > 0 || PlayniteEnEscritorio();
+
+    public IntPtr VentanaPlaynite() =>
+        ventanas.DeUsuario()
+            .Where(v => v.Proceso.Equals(PlayniteFullscreen, StringComparison.OrdinalIgnoreCase))
+            .Select(v => v.Hwnd)
+            .FirstOrDefault();
+
+    /// <summary>
+    /// Abre Playnite a pantalla completa y espera su ventana. Si estaba abierto en escritorio, se
+    /// cierra antes con su cierre ordenado: pedirle que cambie de modo («--startfullscreen» con
+    /// otra instancia abierta) no es fiable. En las pruebas recibió la orden, registró
+    /// «Switching to Fullscreen mode» y se quedó en escritorio.
+    /// </summary>
+    /// <param name="conSteam">
+    /// Arrancar también Steam minimizado, <b>después</b> de lanzar Playnite: mientras Windows crea
+    /// el proceso de steam.exe, crear otro tarda ~15 s (comprobado: Playnite arrancó 15 s tarde
+    /// cuando se lanzó detrás de Steam y en 4 s sin él). Playnite es lo lento y lo que se ve;
+    /// Steam solo tiene que estar listo cuando se lance un juego.
+    /// </param>
+    public async Task AbrirPlayniteAsync(bool conSteam, CancellationToken ct = default)
+    {
+        var abierta = VentanaPlaynite();
+        if (abierta != IntPtr.Zero)
+        {
+            ventanas.Enfocar(abierta);
+            log.LogInformation("Playnite ya estaba a pantalla completa: foco devuelto.");
+            if (conSteam) SteamEnSegundoPlano();
+            return;
+        }
+
+        var ruta = RutaPlaynite() ?? throw new InvalidOperationException("No se encuentra Playnite (configura Lanzadores.PlayniteExe).");
+        if (PlayniteEnEscritorio())
+        {
+            log.LogInformation("Playnite estaba en escritorio: se cierra para abrirlo a pantalla completa.");
+            await ApagarPlayniteAsync(ruta);
+        }
+        Process.Start(new ProcessStartInfo(ruta, "--startfullscreen --hidesplashscreen")
+            { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(ruta)! });
+        log.LogInformation("Iniciando Playnite a pantalla completa.");
+        if (conSteam) SteamEnSegundoPlano();
+
+        // Arrancar en frío (tras reiniciar el PC, con sus plugins) le llevó ~105 s en este equipo.
+        var hwnd = await EsperarAsync(VentanaPlaynite, TimeSpan.FromMinutes(3), ct);
+        if (hwnd == IntPtr.Zero)
+        {
+            log.LogWarning("Playnite no apareció a pantalla completa en 3 minutos.");
+            return;
+        }
+        ventanas.Enfocar(hwnd);
+        log.LogInformation("Playnite listo.");
+    }
+
+    /// <summary>
+    /// Cierra Playnite con «--shutdown» (cierre ordenado, guarda su base de datos) y, si
+    /// <paramref name="volverAEscritorio"/> (estaba abierto así al entrar), lo vuelve a abrir en
+    /// modo escritorio.
+    /// </summary>
+    public async Task CerrarPlayniteAsync(bool volverAEscritorio)
+    {
+        var ruta = RutaPlaynite();
+        if (ruta is null)
+        {
+            if (PlayniteAbierto()) log.LogWarning("No se encuentra Playnite para cerrarlo.");
+            return;
+        }
+        if (volverAEscritorio && PlayniteEnEscritorio()) return; // ya está como estaba
+
+        if (PlayniteAbierto()) await ApagarPlayniteAsync(ruta);
+
+        if (volverAEscritorio)
+        {
+            var escritorio = Path.Combine(Path.GetDirectoryName(ruta)!, PlayniteEscritorio + ".exe");
+            Process.Start(new ProcessStartInfo(File.Exists(escritorio) ? escritorio : ruta, "--startdesktop")
+                { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(ruta)! });
+            log.LogInformation("Playnite vuelve a abrirse en escritorio (estaba abierto así al entrar).");
+        }
+    }
+
+    /// <summary>Cierre ordenado con «--shutdown»; si no basta en 60 s, se termina el proceso.</summary>
+    private async Task ApagarPlayniteAsync(string ruta)
+    {
+        // Si está ocupado (buscando actualizaciones, importando la biblioteca), tarda en atender la
+        // orden: en las pruebas empezó a cerrarse 24 s después. Terminarlo a mitad arriesga su base
+        // de datos, así que se le da un margen amplio.
+        Process.Start(new ProcessStartInfo(ruta, "--shutdown") { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(ruta)! });
+        for (var i = 0; i < 120 && PlayniteAbierto(); i++) await Task.Delay(500);
+
+        if (PlayniteAbierto())
+        {
+            log.LogWarning("Playnite no se cerró en 60 s; se termina el proceso.");
+            foreach (var nombre in new[] { PlayniteFullscreen, PlayniteEscritorio })
+                foreach (var p in Process.GetProcessesByName(nombre))
+                    try { p.Kill(entireProcessTree: false); } catch { /* ya cerrado */ }
+        }
+        log.LogInformation("Playnite cerrado.");
+    }
+
+    /// <summary>La ventana del lanzador principal (adonde volver al cerrar un juego), o la de otro abierto.</summary>
+    public IntPtr VentanaLanzador()
+    {
+        var principal = config.Lanzadores.AlEntrar() switch
+        {
+            Lanzador.Playnite => VentanaPlaynite(),
+            Lanzador.EsDe => Process.GetProcessesByName(EsDe).FirstOrDefault() is { } es ? ventanas.VentanaDe(es.Id) : IntPtr.Zero,
+            _ => VentanaSteam(),
+        };
+        if (principal != IntPtr.Zero) return principal;
+        return VentanaPlaynite() is var pn && pn != IntPtr.Zero ? pn : VentanaSteam();
+    }
+
     // --- ES-DE -----------------------------------------------------------------------------
 
     public async Task AbrirEsDeAsync(CancellationToken ct = default)
@@ -145,7 +309,7 @@ public sealed class Lanzadores(Configuracion config, Ventanas ventanas, RetroArc
 
     // --- Juego activo ----------------------------------------------------------------------
 
-    /// <summary>Lo que debería tener el foco, por prioridad: juego, RetroArch u otro emulador, ES-DE, Steam.</summary>
+    /// <summary>Lo que debería tener el foco, por prioridad: juego, RetroArch u otro emulador, ES-DE, Playnite, Steam.</summary>
     public Activo Detectar()
     {
         var lista = ventanas.DeUsuario();
@@ -169,6 +333,10 @@ public sealed class Lanzadores(Configuracion config, Ventanas ventanas, RetroArc
 
         if (lista.FirstOrDefault(v => v.Proceso.Equals(EsDe, StringComparison.OrdinalIgnoreCase)) is { } es)
             return new Activo(TipoActivo.EsDe, "ES-DE", es.ProcesoId, es.Hwnd);
+
+        var playnite = VentanaPlaynite();
+        if (playnite != IntPtr.Zero)
+            return new Activo(TipoActivo.Playnite, "Playnite", Nativo.ProcesoDeVentana(playnite), playnite);
 
         var steam = VentanaSteam();
         return steam != IntPtr.Zero
@@ -226,6 +394,8 @@ public sealed class Lanzadores(Configuracion config, Ventanas ventanas, RetroArc
                 return new Activo(TipoActivo.EsDe, "ES-DE", pid, ventana);
             if (proceso is "steam" or "steamwebhelper")
                 return new Activo(TipoActivo.Steam, "Steam", pid, ventana);
+            if (proceso.Equals(PlayniteFullscreen, StringComparison.OrdinalIgnoreCase) || proceso.Equals(PlayniteEscritorio, StringComparison.OrdinalIgnoreCase))
+                return new Activo(TipoActivo.Playnite, "Playnite", pid, ventana);
             if (EsJuego(proceso, Nativo.RutaProceso(pid)))
                 return new Activo(TipoActivo.Juego, titulo, pid, ventana);
         }
@@ -234,8 +404,9 @@ public sealed class Lanzadores(Configuracion config, Ventanas ventanas, RetroArc
 
     /// <summary>
     /// Cierra lo que hay delante y devuelve el foco al nivel anterior:
-    /// RetroArch u otro emulador → ES-DE (o Steam); ES-DE → Steam; juego de Steam → Steam.
-    /// Un juego de Steam no guarda al cerrarlo a la fuerza: exige <paramref name="confirmado"/>.
+    /// RetroArch u otro emulador → ES-DE (o el lanzador); ES-DE o un juego → el lanzador
+    /// principal (Playnite o Steam). Playnite y Steam no se cierran con «Cerrar juego».
+    /// Un juego no guarda al cerrarlo a la fuerza: exige <paramref name="confirmado"/>.
     /// </summary>
     public async Task CerrarJuegoAsync(Activo objetivo, bool confirmado)
     {
@@ -269,7 +440,7 @@ public sealed class Lanzadores(Configuracion config, Ventanas ventanas, RetroArc
 
         await Task.Delay(500);
         var esde = Process.GetProcessesByName(EsDe).FirstOrDefault();
-        var destino = esde is not null && objetivo.Tipo is TipoActivo.RetroArch or TipoActivo.Emulador ? ventanas.VentanaDe(esde.Id) : VentanaSteam();
+        var destino = esde is not null && objetivo.Tipo is TipoActivo.RetroArch or TipoActivo.Emulador ? ventanas.VentanaDe(esde.Id) : VentanaLanzador();
         ventanas.Enfocar(destino);
     }
 

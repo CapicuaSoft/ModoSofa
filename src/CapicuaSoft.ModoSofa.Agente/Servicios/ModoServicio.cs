@@ -40,11 +40,14 @@ public sealed class ModoServicio(
     TeleLg tele,
     ILogger<ModoServicio> log)
 {
-    /// <summary>Procesos cuyas ventanas no se minimizan nunca (los lanzadores del modo sofá).</summary>
-    private static readonly HashSet<string> NoMinimizar = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "steam", "steamwebhelper", "ES-DE", "retroarch",
-    };
+    /// <summary>
+    /// Procesos cuyas ventanas no se minimizan nunca (los lanzadores del modo sofá). Playnite en
+    /// escritorio tampoco: va a cambiar a pantalla completa, y si quedara apuntado como programa
+    /// de trabajo el guardián de foco lo apartaría.
+    /// </summary>
+    private static readonly HashSet<string> NoMinimizar = new(
+        ["steam", "steamwebhelper", "ES-DE", "retroarch", .. Lanzadores.ProcesosPlaynite],
+        StringComparer.OrdinalIgnoreCase);
 
     public Modo Modo => almacen.Valor.Modo;
     public DateTimeOffset? Desde => almacen.Valor.Desde;
@@ -196,12 +199,29 @@ public sealed class ModoServicio(
             return Task.CompletedTask;
         });
 
-        Progreso?.Invoke(config.Lanzadores.AbrirEsdeAlEntrar
-            ? "Abriendo EmulationStation…"
-            : "Abriendo Steam Big Picture… (puede tardar un poco)");
-        await PasoAsync("Lanzador", () => config.Lanzadores.AbrirEsdeAlEntrar
-            ? lanzadores.AbrirEsDeAsync(ct)
-            : lanzadores.BigPictureAsync(ct));
+        switch (config.Lanzadores.AlEntrar())
+        {
+            case Lanzador.EsDe:
+                Progreso?.Invoke("Abriendo EmulationStation…");
+                await PasoAsync("Lanzador", () => lanzadores.AbrirEsDeAsync(ct));
+                break;
+            case Lanzador.Playnite:
+                // Steam se arranca minimizado justo después de lanzar Playnite y sin esperarlo:
+                // así un juego de Steam lanzado desde Playnite no espera los ~15 s de Steam.
+                Progreso?.Invoke("Abriendo Playnite… (recién encendido el PC tarda un par de minutos)");
+                await PasoAsync("Lanzador", () =>
+                {
+                    // Apuntar antes de cambiar: si estaba en escritorio, al salir se devuelve ahí.
+                    e.PlayniteEnEscritorio = Lanzadores.PlayniteEnEscritorio();
+                    almacen.Guardar();
+                    return lanzadores.AbrirPlayniteAsync(config.Lanzadores.SteamEnSegundoPlano, ct);
+                });
+                break;
+            default:
+                Progreso?.Invoke("Abriendo Steam Big Picture… (puede tardar un poco)");
+                await PasoAsync("Lanzador", () => lanzadores.BigPictureAsync(ct));
+                break;
+        }
     }
 
     public async Task SalirAsync(CancellationToken ct = default)
@@ -218,6 +238,9 @@ public sealed class ModoServicio(
         // El guardián no debe apartar ventanas mientras se restauran.
         GuardianActivo = false;
         energia.PermitirSuspension();
+
+        if (config.Lanzadores.CerrarPlayniteAlSalir)
+            await PasoAsync("Cerrar Playnite", () => lanzadores.CerrarPlayniteAsync(volverAEscritorio: e.PlayniteEnEscritorio));
 
         if (config.Lanzadores.CerrarSteamAlSalir)
         {

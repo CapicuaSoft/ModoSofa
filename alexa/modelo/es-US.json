@@ -114,6 +114,16 @@
           ]
         },
         {
+          "name": "AbrirPlayniteIntent",
+          "samples": [
+            "abre playnite",
+            "abrir playnite",
+            "inicia playnite",
+            "pon playnite",
+            "abre la biblioteca de juegos"
+          ]
+        },
+        {
           "name": "CerrarSteamIntent",
           "samples": [
             "cierra steam",

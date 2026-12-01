@@ -46,6 +46,12 @@ public sealed class EstadoPersistente
     /// <summary>Procesos que tenían ventanas de trabajo al entrar: el guardián de foco los vigila.</summary>
     public List<int> ProcesosTrabajo { get; set; } = [];
 
+    /// <summary>
+    /// Playnite estaba abierto en modo escritorio al entrar: al salir se devuelve a escritorio en
+    /// vez de cerrarlo.
+    /// </summary>
+    public bool PlayniteEnEscritorio { get; set; }
+
     public void Limpiar()
     {
         Modo = Modo.Trabajo;
@@ -57,6 +63,7 @@ public sealed class EstadoPersistente
         Ventanas.Clear();
         ProcesosCerrados.Clear();
         ProcesosTrabajo.Clear();
+        PlayniteEnEscritorio = false;
     }
 }
 

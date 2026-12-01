@@ -151,15 +151,50 @@ public sealed class EnergiaConfig
     public bool EvitarSuspension { get; set; } = true;
 }
 
+/// <summary>Lo que se abre a pantalla completa al entrar en modo sofá.</summary>
+public enum Lanzador
+{
+    /// <summary>Steam Big Picture.</summary>
+    Steam,
+    /// <summary>Playnite en modo pantalla completa (con Steam abierto y minimizado detrás).</summary>
+    Playnite,
+    /// <summary>ES-DE (EmulationStation).</summary>
+    EsDe,
+}
+
 public sealed class LanzadoresConfig
 {
+    /// <summary>Qué se abre al entrar en modo sofá: «Steam», «Playnite» o «EsDe».</summary>
+    public Lanzador Principal { get; set; } = Lanzador.Steam;
+
     /// <summary>Ruta de steam.exe. Vacío: se lee del registro.</summary>
     public string SteamExe { get; set; } = "";
     public bool CerrarSteamAlSalir { get; set; } = true;
 
+    /// <summary>
+    /// Ruta de Playnite.FullscreenApp.exe (o de la carpeta de Playnite). Vacío: se busca la
+    /// instalación en marcha, la normal (%LOCALAPPDATA%\Playnite) y C:\Games\Playnite.
+    /// </summary>
+    public string PlayniteExe { get; set; } = "";
+
+    /// <summary>
+    /// Con Playnite, arrancar también Steam minimizado (en la bandeja): así los juegos de Steam
+    /// que lance Playnite no esperan los ~15 s que tarda Steam en arrancar.
+    /// </summary>
+    public bool SteamEnSegundoPlano { get; set; } = true;
+
+    /// <summary>
+    /// Al salir, cerrar Playnite. Si estaba abierto en modo escritorio al entrar, se cierra la
+    /// pantalla completa y se vuelve a abrir en escritorio.
+    /// </summary>
+    public bool CerrarPlayniteAlSalir { get; set; } = true;
+
     public string EsdeExe { get; set; } = @"C:\Games\EmulationStation\ES-DE.exe";
-    /// <summary>Abrir ES-DE directamente al entrar (si no, se entra en Steam Big Picture).</summary>
+    /// <summary>Obsoleto: equivale a <c>"Principal": "EsDe"</c> (se respeta si sigue en el fichero).</summary>
     public bool AbrirEsdeAlEntrar { get; set; } = false;
+
+    /// <summary>El lanzador que se abre al entrar, contando con la opción antigua.</summary>
+    public Lanzador AlEntrar() => AbrirEsdeAlEntrar && Principal == Lanzador.Steam ? Lanzador.EsDe : Principal;
 
     /// <summary>
     /// Pantalla de espera a pantalla completa mientras se entra en modo sofá: Steam tarda en
@@ -204,6 +239,28 @@ public sealed class MandoConfig
 
     /// <summary>Pausar RetroArch mientras el overlay está abierto.</summary>
     public bool PausarRetroArchConOverlay { get; set; } = true;
+
+    /// <summary>
+    /// «Dentro de los juegos» en la pestaña Mando del menú de la tele: botones que usan los juegos,
+    /// emuladores y lanzadores (no ModoSofá). Solo informativo; se añaden los de cada equipo.
+    /// </summary>
+    public List<AyudaBoton> AyudaJuegos { get; set; } =
+    [
+        new() { Donde = "RetroArch", Botones = "Start", Mantener = true, Que = "Abre el menú de RetroArch" },
+        new() { Donde = "Steam", Botones = "Back+Start", Que = "Menú y teclado de Steam" },
+    ];
+}
+
+/// <summary>Una línea de la ayuda del mando: «Dolphin (Wii): L3 → cambia la orientación del mando».</summary>
+public sealed class AyudaBoton
+{
+    /// <summary>Juego, emulador o lanzador (vacío: vale para todos).</summary>
+    public string Donde { get; set; } = "";
+    /// <summary>Botones con los nombres de siempre, unidos con «+»: «Back+Start», «L3», «LB+RB+A».</summary>
+    public string Botones { get; set; } = "";
+    /// <summary>Hay que mantenerlos pulsados.</summary>
+    public bool Mantener { get; set; }
+    public string Que { get; set; } = "";
 }
 
 public sealed class GuardianConfig

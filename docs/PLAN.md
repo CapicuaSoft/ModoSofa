@@ -236,6 +236,15 @@ Pantalla de espera validada: el aviso de esperar la entrada HDMI, cerrarla con u
 2. Alexa por voz: activar el modo sofá y volver a trabajar ya probados (también encadenados:
    la salida espera a que termine la entrada); faltan cerrar juego, apagar con confirmación y
    ver la pantalla en un Echo Show de verdad.
+3. Playnite como lanzador (`Lanzadores.Principal: "Playnite"`) y pestañas de ayuda del menú
+   (LB / RB): hechos, falta probarlos en el equipo real. Playnite portable en
+   `C:\Games\Playnite`. «Abre Playnite» ya está en el skill (compilado el 30/11, sin probar por voz).
+   Aprendido en las pruebas (30/11): Playnite tarda ~105 s en arrancar en frío y ~55 s en
+   caliente (plugins); `--shutdown` lo cierra limpio en ~6 s (24 s si está buscando
+   actualizaciones); `--startfullscreen` con el escritorio abierto registra «Switching to
+   Fullscreen mode» pero no cambia, así que se cierra y se abre; lanzar steam.exe retrasa ~15 s
+   la creación de cualquier otro proceso, así que Steam va después de Playnite. Smart App
+   Control bloqueaba el instalador sin firmar: el usuario lo desactivó.
 
 ### Alexa montada (30/11/2026)
 
