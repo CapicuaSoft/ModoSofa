@@ -108,3 +108,49 @@ public class NetCastProtocoloTests
         Assert.Null(NetCastProtocolo.Modelo("<html>404</html>"));
     }
 }
+
+public class RokuProtocoloTests
+{
+    // Recorte de la respuesta real de la Hisense 65" (QLED-Series-65, Roku OS 15.3.4).
+    private const string DeviceInfo = """
+        <?xml version="1.0" encoding="UTF-8" ?>
+        <device-info>
+            <vendor-name>Hisense</vendor-name>
+            <model-name>QLED-Series-65</model-name>
+            <is-tv>true</is-tv>
+            <ecp-setting-mode>permissive</ecp-setting-mode>
+            <power-mode>PowerOn</power-mode>
+            <supports-warm-standby>true</supports-warm-standby>
+        </device-info>
+        """;
+
+    [Theory]
+    [InlineData("HDMI_2", "InputHDMI2")]
+    [InlineData("HDMI2", "InputHDMI2")]
+    [InlineData(" hdmi 1 ", "InputHDMI1")]
+    [InlineData("tvinput.hdmi3", "InputHDMI3")]
+    [InlineData("InputHDMI4", "InputHDMI4")]
+    [InlineData("TV", "InputTuner")]
+    [InlineData("av", "InputAV1")]
+    public void Traduce_la_entrada_a_tecla(string entrada, string tecla)
+    {
+        Assert.Equal(tecla, RokuProtocolo.TeclaEntrada(entrada));
+    }
+
+    [Theory]
+    [InlineData("HDMI")]
+    [InlineData("Netflix")]
+    public void Entrada_desconocida(string entrada)
+    {
+        Assert.Throws<FormatException>(() => RokuProtocolo.TeclaEntrada(entrada));
+    }
+
+    [Fact]
+    public void Lee_modelo_y_encendido_de_la_Hisense()
+    {
+        Assert.Equal("Hisense QLED-Series-65", RokuProtocolo.Modelo(DeviceInfo));
+        Assert.True(RokuProtocolo.Encendida(DeviceInfo));
+        Assert.False(RokuProtocolo.Encendida(DeviceInfo.Replace("PowerOn", "DisplayOff")));
+        Assert.Null(RokuProtocolo.Modelo("<html>404</html>"));
+    }
+}

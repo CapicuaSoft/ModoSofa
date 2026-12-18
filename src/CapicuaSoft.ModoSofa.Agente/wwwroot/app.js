@@ -197,6 +197,11 @@
       estado.textContent = !t.encendida ? `LG NetCast en ${t.ip}: apagada o sin red (enciéndela para vincular).`
         : `LG ${t.modelo || "NetCast"} en ${t.ip} · ${t.vinculada ? "vinculada ✅ (se apaga sola al volver al trabajo)" : "sin vincular"}`;
       $("tele-vincular").hidden = t.vinculada || !t.encendida;
+    } else if (t.tipo === "Roku") {
+      estado.textContent = t.encendida == null
+        ? `Roku en ${t.ip}: no responde (¿«Acceso a la red» e «Inicio rápido de TV» activados en la tele?).`
+        : `${t.modelo || "Roku"} en ${t.ip} · ${t.encendida ? "encendida" : "apagada"} (no necesita vincularse).`;
+      $("tele-vincular").hidden = true;
     } else {
       estado.textContent = `LG webOS en ${t.ip} (se vincula aceptando el aviso en la propia tele).`;
       $("tele-vincular").hidden = true;

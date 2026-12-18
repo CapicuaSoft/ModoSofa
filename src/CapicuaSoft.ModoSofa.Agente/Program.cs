@@ -99,7 +99,8 @@ s.AddSingleton<Lanzadores>();
 s.AddSingleton<Procesos>();
 s.AddSingleton<TeleWebOs>();
 s.AddSingleton<TeleNetCast>();
-s.AddSingleton<TeleLg>();
+s.AddSingleton<TeleRoku>();
+s.AddSingleton<ControlTele>();
 s.AddSingleton<ModoServicio>();
 
 // Servicios en segundo plano que además consulta la API: una sola instancia de cada uno.

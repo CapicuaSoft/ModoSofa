@@ -142,14 +142,21 @@ con la orden. El simulador de la consola usa la Alexa clásica y no tiene este p
 
 Apagar, reiniciar y suspender piden confirmación («¿Seguro…?» → «sí»).
 
-## 6. La tele LG
+## 6. La tele
 
-ModoSofá sabe controlar dos familias de teles LG (`Tele.LgTipo`: `Auto`, `WebOs` o `NetCast`):
+ModoSofá sabe controlar por red las teles LG y las Roku (`Tele.LgTipo`: `Auto`, `WebOs`,
+`NetCast` o `Roku`; las opciones conservan el prefijo `Lg` pero valen para todas):
 
 | Tipo | Teles | Qué hace |
 |---|---|---|
 | `WebOs` | 2014 en adelante | Encender (Wake-on-LAN), cambiar a la entrada HDMI y apagar |
 | `NetCast` | Anteriores, p. ej. la 50LB5830 | Solo apagar: no se pueden encender por red |
+| `Roku` | Hisense, TCL… con Roku TV, p. ej. la Hisense 65" QLED-Series-65 | Encender, cambiar a la entrada HDMI y apagar |
+
+Aparte del control por red, la tele se reconoce por el nombre que anuncia por HDMI:
+`Tele.NombrePantalla` y `Audio.DispositivoSofa` deben contener un trozo de él. Con la tele
+conectada, el móvil → Ajustes → **Diagnóstico** lo muestra (la LG anuncia `LG TV`; la Hisense,
+`QLEDSeries65`).
 
 ### webOS
 
@@ -185,6 +192,31 @@ ModoSofá sabe controlar dos familias de teles LG (`Tele.LgTipo`: `Auto`, `WebOs
    el código que aparece y pulsa **Vincular**. Se guarda en `secretos.json`.
 
 Al volver a trabajar la tele se apaga unos 8 s después de la orden.
+
+### Roku
+
+1. En la tele (botón Inicio → **Configuración**):
+   - *Sistema → Configuración avanzada del sistema → Control por aplicaciones móviles →*
+     **Acceso a la red: Predeterminado** (o Permisivo).
+   - *Sistema → Energía →* **Inicio rápido de TV** activado: así apagada sigue atendiendo la
+     red y se puede encender desde el PC.
+2. Apunta su IP (*Configuración → Red → Acerca de*) y resérvala en el router.
+3. Mira qué entrada HDMI usa el PC (la Hisense la llama «Computadora» si se le pone ese nombre).
+4. En `config.json`:
+   ```json
+   "Tele": {
+     "NombrePantalla": "QLEDSeries65",
+     "ControlarLg": true,
+     "LgTipo": "Roku",
+     "LgIp": "192.168.1.50",
+     "LgEntrada": "HDMI_2",
+     "EncenderAlEntrar": true,
+     "ApagarAlSalir": true
+   },
+   "Audio": { "DispositivoSofa": "QLEDSeries65" }
+   ```
+   No hace falta vincularla. `LgMac` es opcional (Wake-on-LAN por si «Inicio rápido» está
+   desactivado y la tele va por cable).
 
 ## 7. RetroArch
 

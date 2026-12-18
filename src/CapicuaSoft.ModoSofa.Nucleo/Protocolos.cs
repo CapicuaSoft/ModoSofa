@@ -92,10 +92,66 @@ public static class NetCastProtocolo
         $"""<?xml version="1.0" encoding="utf-8"?><envelope><api type="command"><name>HandleKeyInput</name><value>{(int)tecla}</value></api></envelope>""";
 
     /// <summary>La respuesta a «netrcu.model» lleva el modelo: así se reconoce una NetCast.</summary>
-    public static string? Modelo(string respuesta)
+    public static string? Modelo(string respuesta) => Xml.Campo(respuesta, "modelName");
+}
+
+/// <summary>
+/// Teles Roku (Hisense, TCL…): ECP por HTTP en el puerto 8060, sin vinculación. Hace falta en la
+/// tele «Control por aplicaciones móviles → Acceso a la red» en Predeterminado o Permisivo, y
+/// «Inicio rápido de TV» para que atienda la red apagada (y así poder encenderla).
+/// </summary>
+public static class RokuProtocolo
+{
+    public const int Puerto = 8060;
+
+    /// <summary>
+    /// Tecla ECP para cambiar a una entrada: «HDMI_2», «HDMI2», «hdmi 2» o «tvinput.hdmi2» →
+    /// «InputHDMI2»; «TV» → «InputTuner»; «AV» → «InputAV1». Una tecla «Input…» se deja tal cual.
+    /// </summary>
+    public static string TeclaEntrada(string entrada)
     {
-        var i = respuesta.IndexOf("<modelName>", StringComparison.Ordinal);
-        var j = respuesta.IndexOf("</modelName>", StringComparison.Ordinal);
-        return i >= 0 && j > i ? respuesta[(i + "<modelName>".Length)..j].Trim() : null;
+        var e = entrada.Trim();
+        if (e.StartsWith("Input", StringComparison.OrdinalIgnoreCase)) return "Input" + e[5..];
+        var limpia = new string(e.Where(char.IsAsciiLetterOrDigit).ToArray()).ToUpperInvariant();
+        if (limpia.StartsWith("TVINPUT")) limpia = limpia[7..];
+        if (limpia.StartsWith("HDMI") && limpia.Length > 4 && limpia[4..].All(char.IsAsciiDigit))
+            return "InputHDMI" + limpia[4..];
+        return limpia switch
+        {
+            "TV" or "DTV" or "TUNER" => "InputTuner",
+            "AV" or "AV1" => "InputAV1",
+            _ => throw new FormatException($"Entrada de la tele Roku no reconocida: «{entrada}» (usa HDMI_1, HDMI_2…)."),
+        };
+    }
+
+    /// <summary>«Hisense QLED-Series-65» a partir de /query/device-info; null si no es una Roku.</summary>
+    public static string? Modelo(string deviceInfo)
+    {
+        if (!deviceInfo.Contains("<device-info>", StringComparison.Ordinal)) return null;
+        var partes = new[] { Xml.Campo(deviceInfo, "vendor-name"), Xml.Campo(deviceInfo, "model-name") }
+            .Where(p => !string.IsNullOrEmpty(p));
+        var modelo = string.Join(' ', partes);
+        return modelo.Length > 0 ? modelo : "Roku";
+    }
+
+    /// <summary>
+    /// Si la pantalla está encendida según /query/device-info: «PowerOn». Apagada con «Inicio
+    /// rápido» responde «DisplayOff» (o «Ready», «Headless», según el modelo).
+    /// </summary>
+    public static bool Encendida(string deviceInfo) =>
+        string.Equals(Xml.Campo(deviceInfo, "power-mode"), "PowerOn", StringComparison.OrdinalIgnoreCase);
+}
+
+/// <summary>Lectura mínima de XML plano de teles (una etiqueta sin atributos), sin cargar un DOM.</summary>
+internal static class Xml
+{
+    public static string? Campo(string xml, string etiqueta)
+    {
+        var abre = $"<{etiqueta}>";
+        var i = xml.IndexOf(abre, StringComparison.Ordinal);
+        if (i < 0) return null;
+        i += abre.Length;
+        var j = xml.IndexOf($"</{etiqueta}>", i, StringComparison.Ordinal);
+        return j >= i ? xml[i..j].Trim() : null;
     }
 }

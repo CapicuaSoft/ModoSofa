@@ -32,7 +32,7 @@ public static class CatalogoAcciones
         var modo = sp.GetRequiredService<ModoServicio>();
         var lanzadores = sp.GetRequiredService<Lanzadores>();
         var audio = sp.GetRequiredService<Audio>();
-        var tele = sp.GetRequiredService<TeleLg>();
+        var tele = sp.GetRequiredService<ControlTele>();
         var overlay = sp.GetRequiredService<IOverlay>();
         var actualizacion = sp.GetRequiredService<ActualizacionServicio>();
         var log = sp.GetRequiredService<ILoggerFactory>().CreateLogger("ModoSofa.Acciones");
@@ -70,7 +70,7 @@ public static class CatalogoAcciones
         // Solo si se controla la tele. Una NetCast apagada no escucha la red: no se ofrece encenderla.
         if (tele.Configurada)
         {
-            if (!config.Tele.LgTipo.Equals("NetCast", StringComparison.OrdinalIgnoreCase))
+            if (ControlTele.TipoConfigurado(config.Tele) != TipoTele.NetCast)
                 r.Registrar(new Accion("tele.encender", "Encender tele", "Tele", ct => tele.EncenderAsync(ct)));
             r.Registrar(new Accion("tele.apagar", "Apagar tele", "Tele", ct => tele.ApagarAsync(ct)));
         }

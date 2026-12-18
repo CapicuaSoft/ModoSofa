@@ -12,7 +12,7 @@
 │  API /api/acciones ──┤     (cola exclusiva)                Energia    (powercfg)     │
 │  API /api/alexa ─────┤                                     Lanzadores (Steam, ES-DE) │
 │  Bandeja ────────────┘                                     RetroArch  (UDP 55355)    │
-│                                                            TeleLg     (webOS/NetCast)│
+│                                                            ControlTele (LG/Roku)     │
 │  GuardianFoco (vigila el foco en modo sofá)                Procesos (cerrar/relanzar)│
 │  PanelEstado ──► Eventos (SSE) ──► móvil y overlay                                   │
 │  ModoServicio.Progreso ──► VentanaEspera (pantalla de espera al entrar)              │
@@ -101,9 +101,10 @@ y al cerrarlo se reanuda. «Cerrar juego» actúa sobre la ventana que tenía el
 Limitación: los juegos en pantalla completa **exclusiva** no dejan dibujar encima. RetroArch y la
 mayoría de juegos modernos usan ventana sin bordes, que sí lo permite.
 
-## Tele LG
+## Tele
 
-`TeleLg` elige el protocolo según `Tele.LgTipo` (`Auto` pregunta a la tele):
+`ControlTele` elige el protocolo según `Tele.LgTipo` (`Auto` pregunta a la tele, primero si es
+Roku y después si es NetCast; si no contesta ninguna, se supone webOS):
 
 - **webOS** (`TeleWebOs`, 2014 en adelante): SSAP por WebSocket seguro. Encender por
   Wake-on-LAN, cambiar de entrada y apagar. La primera vez la tele pide permiso y la clave se
@@ -111,6 +112,9 @@ mayoría de juegos modernos usan ventana sin bordes, que sí lo permite.
 - **NetCast** (`TeleNetCast`, anteriores, p. ej. la 50LB5830): UDAP por HTTP en el puerto 8080.
   Se vincula con el código que muestra la tele (tarjeta «Tele» del móvil) y solo se puede apagar:
   estas teles no se encienden por red. Se apaga ~8 s después de la orden.
+- **Roku** (`TeleRoku`, Hisense, TCL…): ECP por HTTP en el puerto 8060, sin vinculación.
+  `PowerOn`, `InputHDMIn` y `PowerOff`. Con «Inicio rápido de TV» atiende la red apagada.
+  Probado con la Hisense 65" QLED-Series-65.
 
 ## Guardián de foco
 

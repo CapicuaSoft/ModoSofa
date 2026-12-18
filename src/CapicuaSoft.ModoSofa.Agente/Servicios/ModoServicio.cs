@@ -37,7 +37,7 @@ public sealed class ModoServicio(
     Energia energia,
     Lanzadores lanzadores,
     Procesos procesos,
-    TeleLg tele,
+    ControlTele tele,
     ILogger<ModoServicio> log)
 {
     /// <summary>

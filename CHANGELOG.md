@@ -8,6 +8,19 @@ Las notas largas de cada release (artefactos e instalación) están en
 
 ## [No publicado]
 
+## [1.2.0] - 2026-12-18
+
+### Añadido
+
+- **Teles Roku** (Hisense, TCL…): `Tele.LgTipo = "Roku"` enciende la tele, cambia a la entrada
+  del PC (`LgEntrada`, p. ej. `HDMI_2`) y la apaga al volver a trabajar, por ECP (puerto 8060),
+  sin vincular. `Auto` también las reconoce. La tarjeta «Tele» del móvil muestra el modelo y si
+  está encendida. Probado con la Hisense 65" QLED-Series-65.
+
+### Cambiado
+
+- `TeleLg` pasa a llamarse `ControlTele`. Las opciones `Tele.Lg*` conservan el nombre.
+
 ## [1.1.0] - 2026-11-30
 
 ### Añadido

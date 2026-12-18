@@ -163,21 +163,32 @@ public static class Endpoints
             };
         });
 
-        // Tele LG: estado y vinculación (NetCast pide un código que la tele muestra en pantalla).
-        api.MapGet("/tele", async (TeleLg tele, Configuracion config) =>
+        // Tele por red: estado y vinculación (NetCast pide un código que la tele muestra en pantalla).
+        api.MapGet("/tele", async (ControlTele tele, Configuracion config) =>
         {
             if (!tele.Configurada) return Results.Ok(new { configurada = false, ip = config.Tele.LgIp });
-            var netCast = await tele.EsNetCastAsync();
-            var modelo = netCast ? await tele.NetCast.ModeloAsync() : null;
-            return Results.Ok(new { configurada = true, ip = config.Tele.LgIp, tipo = netCast ? "NetCast" : "webOS", modelo,
-                vinculada = netCast ? tele.NetCast.Vinculada : (bool?)null, encendida = !netCast || modelo is not null });
+            switch (await tele.TipoAsync())
+            {
+                case TipoTele.NetCast:
+                    var modelo = await tele.NetCast.ModeloAsync();
+                    return Results.Ok(new { configurada = true, ip = config.Tele.LgIp, tipo = "NetCast", modelo,
+                        vinculada = (bool?)tele.NetCast.Vinculada, encendida = (bool?)(modelo is not null) });
+                case TipoTele.Roku:
+                    var info = await tele.Roku.InformacionAsync();
+                    return Results.Ok(new { configurada = true, ip = config.Tele.LgIp, tipo = "Roku",
+                        modelo = info is null ? null : RokuProtocolo.Modelo(info), vinculada = (bool?)null,
+                        encendida = info is null ? (bool?)null : RokuProtocolo.Encendida(info) });
+                default:
+                    return Results.Ok(new { configurada = true, ip = config.Tele.LgIp, tipo = "webOS", modelo = (string?)null,
+                        vinculada = (bool?)null, encendida = (bool?)true });
+            }
         });
-        api.MapPost("/tele/codigo", async (TeleLg tele) =>
+        api.MapPost("/tele/codigo", async (ControlTele tele) =>
         {
             try { await tele.NetCast.MostrarCodigoAsync(); return Results.NoContent(); }
             catch (Exception ex) { return Results.BadRequest(new { error = ex.Message }); }
         });
-        api.MapPost("/tele/vincular", async (TeleLg tele, CodigoTele datos) =>
+        api.MapPost("/tele/vincular", async (ControlTele tele, CodigoTele datos) =>
         {
             try { await tele.NetCast.VincularAsync(datos.Codigo); return Results.NoContent(); }
             catch (Exception ex) { return Results.BadRequest(new { error = ex.Message }); }

@@ -95,17 +95,24 @@ public sealed class TeleConfig
     /// </summary>
     public int EsperaImagenS { get; set; } = 90;
 
-    /// <summary>Controlar la tele LG webOS por red (fase 4).</summary>
+    /// <summary>
+    /// Controlar la tele por red: LG (webOS o NetCast) o Roku (Hisense, TCL…). Las opciones llevan
+    /// el prefijo «Lg» de cuando solo había LG, y valen para todas.
+    /// </summary>
     public bool ControlarLg { get; set; } = false;
     public string LgIp { get; set; } = "";
-    /// <summary>MAC de la tele para encenderla por Wake-on-LAN («Encender con Wi-Fi/LAN» activado en la tele).</summary>
+    /// <summary>
+    /// MAC de la tele para encenderla por Wake-on-LAN (webOS: «Encender con Wi-Fi/LAN»). En una Roku
+    /// es opcional: con «Inicio rápido de TV» se enciende por la red sin ella.
+    /// </summary>
     public string LgMac { get; set; } = "";
     /// <summary>
-    /// «Auto» (pregunta a la tele), «WebOs» (2014 en adelante: encender, entrada, apagar) o
-    /// «NetCast» (anteriores, p. ej. la 50LB5830: solo apagar; no se pueden encender por red).
+    /// «Auto» (pregunta a la tele), «WebOs» (LG de 2014 en adelante: encender, entrada, apagar),
+    /// «NetCast» (LG anteriores, p. ej. la 50LB5830: solo apagar; no se pueden encender por red) o
+    /// «Roku» (Hisense, TCL…: encender, entrada y apagar por ECP, puerto 8060).
     /// </summary>
     public string LgTipo { get; set; } = "Auto";
-    /// <summary>Entrada a la que cambiar al entrar en modo sofá (HDMI_1, HDMI_2…). Vacío: no cambiar.</summary>
+    /// <summary>Entrada a la que cambiar al entrar en modo sofá (HDMI_1, HDMI_2…; en Roku también TV o AV). Vacío: no cambiar.</summary>
     public string LgEntrada { get; set; } = "HDMI_1";
     public bool EncenderAlEntrar { get; set; } = true;
     public bool ApagarAlSalir { get; set; } = true;

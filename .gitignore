@@ -10,3 +10,4 @@ android/build/
 android/app/build/
 android/.idea/
 __pycache__/
+android/.kotlin/
