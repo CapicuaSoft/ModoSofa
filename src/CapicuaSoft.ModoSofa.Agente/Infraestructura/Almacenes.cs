@@ -30,6 +30,7 @@ public static class Rutas
     public static readonly string Config = Path.Combine(Datos, "config.json");
     public static readonly string Estado = Path.Combine(Datos, "estado.json");
     public static readonly string Secretos = Path.Combine(Datos, "secretos.json");
+    public static readonly string Tele = Path.Combine(Datos, "tele.json");
     public static readonly string Logs = Path.Combine(Local, "logs");
     public static readonly string WebView2 = Path.Combine(Local, "WebView2");
 

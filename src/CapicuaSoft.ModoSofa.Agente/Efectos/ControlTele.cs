@@ -15,22 +15,24 @@
 // License along with this library; if not, write to the Free Software
 // Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
 
+using CapicuaSoft.ModoSofa.Agente.Servicios;
 using CapicuaSoft.ModoSofa.Nucleo;
 
 namespace CapicuaSoft.ModoSofa.Agente.Efectos;
 
-public enum TipoTele { WebOs, NetCast, Roku }
-
 /// <summary>
 /// La tele por red, sea del tipo que sea: LG webOS (encender, entrada, apagar), LG NetCast (solo
-/// apagar) o Roku (encender, entrada, apagar). Con <c>Tele.LgTipo = "Auto"</c> se averigua
-/// preguntándole a la tele. Las opciones conservan el prefijo «Lg» de cuando solo había LG.
+/// apagar) o Roku (encender, entrada, apagar). Con <c>Tele.LgTipo = "Auto"</c> vale el tipo que se
+/// encontró al buscarla en la red y, si la IP es fija, se le pregunta. Con la IP automática, si la
+/// tele no responde se vuelve a buscar (el router pudo cambiarle la IP) y se repite la orden.
+/// Las opciones conservan el prefijo «Lg» de cuando solo había LG.
 /// </summary>
-public sealed class ControlTele(Configuracion config, TeleWebOs webOs, TeleNetCast netCast, TeleRoku roku, ILogger<ControlTele> log)
+public sealed class ControlTele(Configuracion config, IdentidadTele identidad, TeleWebOs webOs, TeleNetCast netCast, TeleRoku roku, ILogger<ControlTele> log)
 {
-    private TipoTele? _detectado;
+    private TipoTele? _preguntado;
 
-    public bool Configurada => config.Tele.ControlarLg && !string.IsNullOrWhiteSpace(config.Tele.LgIp);
+    /// <summary>Se controla la tele por red (con la IP escrita o por encontrar).</summary>
+    public bool Configurada => config.Tele.ControlarLg && (identidad.IpAuto || identidad.Ip.Length > 0);
 
     public TeleNetCast NetCast => netCast;
     public TeleRoku Roku => roku;
@@ -42,33 +44,31 @@ public sealed class ControlTele(Configuracion config, TeleWebOs webOs, TeleNetCa
     public async Task<TipoTele> TipoAsync(CancellationToken ct = default)
     {
         if (TipoConfigurado(config.Tele) is { } fijo) return fijo;
-        if (_detectado is { } sabido) return sabido;
+        await identidad.IpAsync(ct);
+        if (identidad.TipoEncontrado is { } encontrado) return encontrado;
+        if (_preguntado is { } sabido) return sabido;
 
-        if (await roku.InformacionAsync(ct) is { } info)
+        // IP fija con tipo automático: se le pregunta a la tele.
+        if (await BuscadorTeles.ProbarAsync(identidad.Ip, ct) is { } tele)
         {
-            log.LogInformation("Tele Roku detectada: {Modelo}.", RokuProtocolo.Modelo(info));
-            return (_detectado = TipoTele.Roku).Value;
-        }
-        if (await netCast.ModeloAsync(ct) is { } modelo)
-        {
-            log.LogInformation("Tele LG NetCast detectada: {Modelo}.", modelo);
-            return (_detectado = TipoTele.NetCast).Value;
+            log.LogInformation("Tele detectada: {Tele}.", tele.Descripcion);
+            return (_preguntado = tele.Tipo).Value;
         }
         return TipoTele.WebOs; // no se recuerda: quizá estaba apagada
     }
 
-    public async Task EncenderAsync(CancellationToken ct = default)
+    public Task EncenderAsync(CancellationToken ct = default) => ConReintentoAsync(async () =>
     {
         switch (await TipoAsync(ct))
         {
             case TipoTele.NetCast:
-                throw new InvalidOperationException("Esta tele (NetCast) no se puede encender por red: enciéndela con su mando.");
+                throw new NotSupportedException("Esta tele (NetCast) no se puede encender por red: enciéndela con su mando.");
             case TipoTele.Roku: await roku.EncenderAsync(ct); break;
             default: await webOs.EncenderAsync(ct); break;
         }
-    }
+    }, ct);
 
-    public async Task ApagarAsync(CancellationToken ct = default)
+    public Task ApagarAsync(CancellationToken ct = default) => ConReintentoAsync(async () =>
     {
         switch (await TipoAsync(ct))
         {
@@ -76,16 +76,45 @@ public sealed class ControlTele(Configuracion config, TeleWebOs webOs, TeleNetCa
             case TipoTele.Roku: await roku.ApagarAsync(ct); break;
             default: await webOs.ApagarAsync(ct); break;
         }
-    }
+    }, ct);
 
     /// <summary>Al entrar en modo sofá: encender y cambiar de entrada (en NetCast, nada).</summary>
-    public async Task PrepararAsync(CancellationToken ct = default)
+    public Task PrepararAsync(CancellationToken ct = default) => ConReintentoAsync(async () =>
     {
         switch (await TipoAsync(ct))
         {
             case TipoTele.NetCast: return;
             case TipoTele.Roku: await roku.PrepararAsync(ct); break;
             default: await webOs.PrepararAsync(ct); break;
+        }
+    }, ct);
+
+    /// <summary>Con la imagen del PC en la tele: apunta su entrada (Roku). Nunca lanza.</summary>
+    public async Task AprenderEntradaAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            if (Configurada && await TipoAsync(ct) == TipoTele.Roku) await roku.AprenderEntradaAsync(ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            log.LogDebug(ex, "No se pudo leer la entrada de la tele.");
+        }
+    }
+
+    private async Task ConReintentoAsync(Func<Task> orden, CancellationToken ct)
+    {
+        try
+        {
+            await orden();
+        }
+        catch (InvalidOperationException) when (identidad.IpAuto && !ct.IsCancellationRequested)
+        {
+            var antes = identidad.Ip;
+            var tele = await identidad.BuscarAsync(ct);
+            if (tele is null || tele.Ip == antes) throw;
+            log.LogInformation("La tele cambió de IP ({Antes} → {Ahora}); se repite la orden.", antes, tele.Ip);
+            await orden();
         }
     }
 }

@@ -103,8 +103,23 @@ mayoría de juegos modernos usan ventana sin bordes, que sí lo permite.
 
 ## Tele
 
-`ControlTele` elige el protocolo según `Tele.LgTipo` (`Auto` pregunta a la tele, primero si es
-Roku y después si es NetCast; si no contesta ninguna, se supone webOS):
+`IdentidadTele` sabe qué tele es y dónde está. Lo escrito en la configuración manda; con `Auto`
+(lo normal) lo averigua y lo recuerda en `tele.json`:
+
+- **IP, tipo y MAC:** `BuscadorTeles` prueba los equipos de la subred de casa (las redes con
+  puerta de enlace, como mucho un /24) en los puertos 8060 (Roku), 8080 (NetCast) y 3000/3001
+  (webOS), y confirma con la API de cada una. Primero prueba la IP de la última vez. Se busca al
+  arrancar y cuando una orden falla (`ControlTele` repite la orden si la tele cambió de IP).
+- **Pantalla:** `IdentificacionTele.ElegirPantalla` (núcleo, con tests) solo elige con una
+  pista clara: el modelo de la red parecido al nombre HDMI, el único monitor de su fabricante
+  (código PnP) o, sin tele en la red, el único que se llama «… TV». Si la recordada desaparece
+  y otra coincide con seguridad con la tele de la red (cambio de tele), se cambia.
+- **Audio:** la salida con el nombre de la pantalla.
+- **Entrada (Roku):** la llamada «Computadora»/«PC» en `/query/apps`; después, la de
+  `/query/active-app` cuando la imagen del PC ya está en la tele.
+
+`ControlTele` elige el protocolo según el tipo (el fijado, el encontrado o, con IP fija, el que
+responda):
 
 - **webOS** (`TeleWebOs`, 2014 en adelante): SSAP por WebSocket seguro. Encender por
   Wake-on-LAN, cambiar de entrada y apagar. La primera vez la tele pide permiso y la clave se
@@ -113,8 +128,9 @@ Roku y después si es NetCast; si no contesta ninguna, se supone webOS):
   Se vincula con el código que muestra la tele (tarjeta «Tele» del móvil) y solo se puede apagar:
   estas teles no se encienden por red. Se apaga ~8 s después de la orden.
 - **Roku** (`TeleRoku`, Hisense, TCL…): ECP por HTTP en el puerto 8060, sin vinculación.
-  `PowerOn`, `InputHDMIn` y `PowerOff`. Con «Inicio rápido de TV» atiende la red apagada.
-  Probado con la Hisense 65" QLED-Series-65.
+  `PowerOn`, `InputHDMIn` y `PowerOff`. Con «Inicio rápido de TV» atiende la red apagada un
+  rato; después apaga también la red y hay que despertarla con Wake-on-LAN (lo que también la
+  enciende). Probado con la Hisense 65" QLED-Series-65.
 
 ## Guardián de foco
 

@@ -77,8 +77,12 @@ public sealed class Configuracion
 
 public sealed class TeleConfig
 {
-    /// <summary>Fragmento del nombre que la tele anuncia por EDID (ver /api/diagnostico).</summary>
-    public string NombrePantalla { get; set; } = "LG TV";
+    /// <summary>
+    /// Fragmento del nombre que la tele anuncia por HDMI (EDID). «Auto» (o vacío): ModoSofá la
+    /// reconoce comparando las pantallas con la tele que encuentra en la red, o por llamarse «… TV»,
+    /// y la recuerda en tele.json. También se elige desde el móvil (Ajustes → Tele).
+    /// </summary>
+    public string NombrePantalla { get; set; } = IdentificacionTele.Auto;
 
     /// <summary>Entrar en modo sofá en cuanto se detecta la tele conectada.</summary>
     public bool EntrarAlConectar { get; set; } = true;
@@ -99,8 +103,9 @@ public sealed class TeleConfig
     /// Controlar la tele por red: LG (webOS o NetCast) o Roku (Hisense, TCL…). Las opciones llevan
     /// el prefijo «Lg» de cuando solo había LG, y valen para todas.
     /// </summary>
-    public bool ControlarLg { get; set; } = false;
-    public string LgIp { get; set; } = "";
+    public bool ControlarLg { get; set; } = true;
+    /// <summary>IP de la tele. «Auto» (o vacío): se busca en la red de casa y se recuerda en tele.json.</summary>
+    public string LgIp { get; set; } = IdentificacionTele.Auto;
     /// <summary>
     /// MAC de la tele para encenderla por Wake-on-LAN (webOS: «Encender con Wi-Fi/LAN»). En una Roku
     /// es opcional: con «Inicio rápido de TV» se enciende por la red sin ella.
@@ -112,16 +117,23 @@ public sealed class TeleConfig
     /// «Roku» (Hisense, TCL…: encender, entrada y apagar por ECP, puerto 8060).
     /// </summary>
     public string LgTipo { get; set; } = "Auto";
-    /// <summary>Entrada a la que cambiar al entrar en modo sofá (HDMI_1, HDMI_2…; en Roku también TV o AV). Vacío: no cambiar.</summary>
-    public string LgEntrada { get; set; } = "HDMI_1";
+    /// <summary>
+    /// Entrada a la que cambiar al entrar en modo sofá (HDMI_1, HDMI_2…; en Roku también TV o AV).
+    /// «Auto» (Roku): la que se llama «Computadora», «PC»… y después la última en la que se vio la
+    /// imagen del PC. Vacío: no cambiar.
+    /// </summary>
+    public string LgEntrada { get; set; } = IdentificacionTele.Auto;
     public bool EncenderAlEntrar { get; set; } = true;
     public bool ApagarAlSalir { get; set; } = true;
 }
 
 public sealed class AudioConfig
 {
-    /// <summary>Fragmento del nombre del dispositivo de salida de la tele. Vacío: no cambiar el audio.</summary>
-    public string DispositivoSofa { get; set; } = "LG TV";
+    /// <summary>
+    /// Fragmento del nombre del dispositivo de salida de la tele. «Auto»: el de su pantalla (Windows
+    /// llama igual a su salida HDMI). Vacío: no cambiar el audio.
+    /// </summary>
+    public string DispositivoSofa { get; set; } = IdentificacionTele.Auto;
 
     /// <summary>Volumen (0-100) al entrar en modo sofá; -1 para no tocarlo.</summary>
     public int VolumenInicialSofa { get; set; } = -1;

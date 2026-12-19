@@ -23,7 +23,7 @@ namespace CapicuaSoft.ModoSofa.Agente.Servicios;
 
 /// <summary>Detecta la tele por su nombre EDID y entra o sale del modo sofá solo.</summary>
 public sealed class VigilantePantallas(
-    Configuracion config, Pantallas pantallas, ModoServicio modo, RegistroAcciones registro,
+    Configuracion config, Pantallas pantallas, IdentidadTele identidad, ModoServicio modo, RegistroAcciones registro,
     ILogger<VigilantePantallas> log) : BackgroundService
 {
     public bool TeleConectada { get; private set; }
@@ -37,7 +37,9 @@ public sealed class VigilantePantallas(
         {
             try
             {
-                var conectada = pantallas.EstaConectada(config.Tele.NombrePantalla);
+                var lista = pantallas.Conectadas();
+                var tele = identidad.Pantalla(lista);
+                var conectada = tele is not null && lista.Any(p => p.Nombre.Contains(tele, StringComparison.OrdinalIgnoreCase));
                 TeleConectada = conectada;
                 switch (detector.Procesar(conectada, Environment.TickCount64))
                 {

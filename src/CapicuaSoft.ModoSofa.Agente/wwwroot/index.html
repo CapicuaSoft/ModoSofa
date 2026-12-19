@@ -69,7 +69,7 @@
     <section id="vista-ajustes" class="vista" hidden>
       <div class="tarjeta">
         <h2>Diagnóstico</h2>
-        <p class="tenue">Usa estos nombres para <code>Tele.NombrePantalla</code> y <code>Audio.DispositivoSofa</code>.</p>
+        <p class="tenue">La pantalla de la tele se elige en la tarjeta «Tele» (o con <code>Tele.NombrePantalla</code>).</p>
         <div id="diagnostico" class="diag">Cargando…</div>
         <button id="recargar-diag" class="boton-sec">Actualizar</button>
       </div>
@@ -102,6 +102,12 @@
       <div class="tarjeta">
         <h2>Tele</h2>
         <p id="tele-estado" class="tenue">Comprobando…</p>
+        <p id="tele-pantalla" class="tenue"></p>
+        <ul id="tele-pantallas" class="lista-pantallas"></ul>
+        <div class="fila">
+          <button id="tele-buscar" class="boton-sec" hidden>Buscar la tele en la red</button>
+          <button id="tele-auto" class="boton-sec" hidden>Reconocer la pantalla sola</button>
+        </div>
         <div id="tele-vincular" hidden>
           <p class="tenue">1. Con la tele encendida, pide el código. 2. Escribe el que aparece en la tele.</p>
           <div class="fila">

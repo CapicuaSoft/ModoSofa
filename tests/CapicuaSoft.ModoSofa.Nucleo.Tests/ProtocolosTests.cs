@@ -153,4 +153,39 @@ public class RokuProtocoloTests
         Assert.False(RokuProtocolo.Encendida(DeviceInfo.Replace("PowerOn", "DisplayOff")));
         Assert.Null(RokuProtocolo.Modelo("<html>404</html>"));
     }
+
+    [Fact]
+    public void Lee_la_MAC_de_la_interfaz_que_usa()
+    {
+        const string cable = "<device-info><wifi-mac>7c:8a:3c:19:a4:cf</wifi-mac><ethernet-mac>c4:8a:ce:10:87:7c</ethernet-mac><network-type>ethernet</network-type></device-info>";
+        Assert.Equal("C4:8A:CE:10:87:7C", RokuProtocolo.Mac(cable));
+        Assert.Equal("7C:8A:3C:19:A4:CF", RokuProtocolo.Mac(cable.Replace(">ethernet<", ">wifi<")));
+        Assert.Null(RokuProtocolo.Mac("<device-info></device-info>"));
+    }
+
+    [Fact]
+    public void Lee_la_entrada_activa()
+    {
+        // Respuestas reales de la Hisense: en HDMI 2 y en el menú de inicio.
+        Assert.Equal("HDMI_2", RokuProtocolo.EntradaActiva(
+            """<active-app><app id="tvinput.hdmi2" type="tvin" version="1.0.0" ui-location="tvinput.hdmi2">Reproductor Blu-ray</app></active-app>"""));
+        Assert.Null(RokuProtocolo.EntradaActiva(
+            """<active-app><app id="562859" type="home" version="26.40.12" ui-location="home">Roku Dynamic Menu</app></active-app>"""));
+    }
+
+    [Fact]
+    public void Adivina_la_entrada_del_PC_por_su_nombre()
+    {
+        const string apps = """
+            <apps>
+                <app id="tvinput.hdmi1" type="tvin" version="1.0.0">Reproductor Blu-ray</app>
+                <app id="tvinput.hdmi2" type="tvin" version="1.0.0">Computadora</app>
+                <app id="tvinput.hdmi3" type="tvin" version="1.0.0">HDMI 3</app>
+                <app id="12" type="appl" version="61.2523.1521020">Netflix</app>
+            </apps>
+            """;
+        Assert.Equal("HDMI_2", RokuProtocolo.EntradaDelPc(apps));
+        Assert.Equal("HDMI_3", RokuProtocolo.EntradaDelPc(apps.Replace("Computadora", "Consola").Replace("HDMI\u00a03", "PC")));
+        Assert.Null(RokuProtocolo.EntradaDelPc(apps.Replace("Computadora", "HDMI 2")));
+    }
 }

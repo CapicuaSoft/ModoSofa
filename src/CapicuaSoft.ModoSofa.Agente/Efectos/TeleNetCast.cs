@@ -17,6 +17,7 @@
 
 using System.Net;
 using System.Text;
+using CapicuaSoft.ModoSofa.Agente.Servicios;
 using CapicuaSoft.ModoSofa.Nucleo;
 
 namespace CapicuaSoft.ModoSofa.Agente.Efectos;
@@ -26,11 +27,11 @@ namespace CapicuaSoft.ModoSofa.Agente.Efectos;
 /// Apagada no escucha la red: no se puede encender. Para hablar con ella hay que saludarla con el
 /// código de vinculación; se saluda antes de cada orden porque la sesión caduca.
 /// </summary>
-public sealed class TeleNetCast(Configuracion config, AlmacenSecretos secretos, ILogger<TeleNetCast> log)
+public sealed class TeleNetCast(IdentidadTele identidad, AlmacenSecretos secretos, ILogger<TeleNetCast> log)
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(5) };
 
-    private string Base => $"http://{config.Tele.LgIp}:8080/udap/api/";
+    private string Base => $"http://{identidad.Ip}:8080/udap/api/";
 
     public bool Vinculada => !string.IsNullOrEmpty(secretos.Valor.LgCodigoNetCast);
 

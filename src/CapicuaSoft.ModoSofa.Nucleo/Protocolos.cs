@@ -124,6 +124,9 @@ public static class RokuProtocolo
         };
     }
 
+    /// <summary>Un dato de /query/device-info: «vendor-name», «model-name», «power-mode»…</summary>
+    public static string? Dato(string deviceInfo, string etiqueta) => Xml.Campo(deviceInfo, etiqueta);
+
     /// <summary>«Hisense QLED-Series-65» a partir de /query/device-info; null si no es una Roku.</summary>
     public static string? Modelo(string deviceInfo)
     {
@@ -132,6 +135,36 @@ public static class RokuProtocolo
             .Where(p => !string.IsNullOrEmpty(p));
         var modelo = string.Join(' ', partes);
         return modelo.Length > 0 ? modelo : "Roku";
+    }
+
+    /// <summary>«HDMI_2» si /query/active-app dice que está en esa entrada; null si no (menú, apps…).</summary>
+    public static string? EntradaActiva(string activeApp)
+    {
+        var m = System.Text.RegularExpressions.Regex.Match(activeApp, @"id=""tvinput\.hdmi(\d+)""", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        return m.Success ? "HDMI_" + m.Groups[1].Value : null;
+    }
+
+    /// <summary>
+    /// La entrada HDMI que se llama como un ordenador en /query/apps («Computadora», «PC»,
+    /// «Ordenador», «Computer»…): el nombre que el usuario le puso en la tele. Null si no hay una sola.
+    /// </summary>
+    public static string? EntradaDelPc(string apps)
+    {
+        var candidatas = System.Text.RegularExpressions.Regex.Matches(apps,
+                @"<app id=""tvinput\.hdmi(\d+)""[^>]*>([^<]*)</app>", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+            .Where(m => System.Text.RegularExpressions.Regex.IsMatch(m.Groups[2].Value,
+                @"\b(pc|computadora|computador|ordenador|computer|windows|port[aá]til|laptop)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+            .Select(m => "HDMI_" + m.Groups[1].Value)
+            .ToList();
+        return candidatas.Count == 1 ? candidatas[0] : null;
+    }
+
+    /// <summary>MAC de la interfaz que usa (cable o wifi), para despertarla por Wake-on-LAN.</summary>
+    public static string? Mac(string deviceInfo)
+    {
+        var cable = string.Equals(Xml.Campo(deviceInfo, "network-type"), "ethernet", StringComparison.OrdinalIgnoreCase);
+        var mac = Xml.Campo(deviceInfo, cable ? "ethernet-mac" : "wifi-mac");
+        return string.IsNullOrEmpty(mac) ? null : mac.ToUpperInvariant();
     }
 
     /// <summary>

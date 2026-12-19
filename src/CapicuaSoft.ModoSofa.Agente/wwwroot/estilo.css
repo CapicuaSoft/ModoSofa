@@ -69,6 +69,9 @@ main { max-width: 720px; margin: 0 auto; padding: 0 16px; }
 .campo { flex: 1; min-width: 0; font: inherit; padding: 9px 12px; border-radius: 12px;
   border: 1px solid var(--borde); background: var(--fondo); color: var(--texto); }
 #tele-vincular .fila { margin-top: 8px; }
+.lista-pantallas { list-style: none; margin: 8px 0; padding: 0; }
+.lista-pantallas li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; }
+.lista-pantallas code { overflow-wrap: anywhere; }
 
 .datos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; margin: 14px 0 0; }
 .datos dt { color: var(--tenue); font-size: .78rem; }

@@ -136,7 +136,7 @@ public static class Endpoints
         });
 
         api.MapGet("/diagnostico", async (Pantallas pantallas, Audio audio, Lanzadores lanzadores, RetroArch ra,
-            Configuracion config, MandoServicio mando) =>
+            Configuracion config, MandoServicio mando, IdentidadTele identidad) =>
         {
             object? Probar(Func<object?> f)
             {
@@ -148,9 +148,13 @@ public static class Endpoints
             {
                 version = PanelEstado.Version,
                 pantallas = Probar(() => pantallas.Conectadas()),
-                tele = new { fragmento = config.Tele.NombrePantalla, conectada = Probar(() => pantallas.EstaConectada(config.Tele.NombrePantalla)) },
+                tele = Probar(() =>
+                {
+                    var nombre = identidad.Pantalla(pantallas.Conectadas());
+                    return new { fragmento = nombre ?? "(sin reconocer)", conectada = nombre is not null && pantallas.EstaConectada(nombre) };
+                }),
                 audio = Probar(() => audio.Salidas().Select(d => new { d.Nombre, d.PorDefecto })),
-                audioSofa = config.Audio.DispositivoSofa,
+                audioSofa = identidad.Audio(identidad.PantallaConocida) ?? "(no se cambia)",
                 lanzador = config.Lanzadores.AlEntrar().ToString(),
                 steam = Probar(() => lanzadores.RutaSteam()),
                 playnite = Probar(() => lanzadores.RutaPlaynite()),
@@ -163,25 +167,67 @@ public static class Endpoints
             };
         });
 
-        // Tele por red: estado y vinculación (NetCast pide un código que la tele muestra en pantalla).
-        api.MapGet("/tele", async (ControlTele tele, Configuracion config) =>
+        // La tele: qué pantalla es, dónde está en la red y en qué estado (para la tarjeta del móvil).
+        api.MapGet("/tele", async (ControlTele tele, IdentidadTele identidad, Pantallas pantallas, Configuracion config) =>
         {
-            if (!tele.Configurada) return Results.Ok(new { configurada = false, ip = config.Tele.LgIp });
-            switch (await tele.TipoAsync())
+            var lista = pantallas.Conectadas();
+            var nombre = identidad.Pantalla(lista);
+            var pantalla = new
             {
-                case TipoTele.NetCast:
-                    var modelo = await tele.NetCast.ModeloAsync();
-                    return Results.Ok(new { configurada = true, ip = config.Tele.LgIp, tipo = "NetCast", modelo,
-                        vinculada = (bool?)tele.NetCast.Vinculada, encendida = (bool?)(modelo is not null) });
-                case TipoTele.Roku:
-                    var info = await tele.Roku.InformacionAsync();
-                    return Results.Ok(new { configurada = true, ip = config.Tele.LgIp, tipo = "Roku",
-                        modelo = info is null ? null : RokuProtocolo.Modelo(info), vinculada = (bool?)null,
-                        encendida = info is null ? (bool?)null : RokuProtocolo.Encendida(info) });
-                default:
-                    return Results.Ok(new { configurada = true, ip = config.Tele.LgIp, tipo = "webOS", modelo = (string?)null,
-                        vinculada = (bool?)null, encendida = (bool?)true });
+                nombre,
+                automatica = identidad.PantallaAuto,
+                conectada = nombre is not null && lista.Any(p => p.Nombre.Contains(nombre, StringComparison.OrdinalIgnoreCase)),
+                audio = identidad.Audio(nombre),
+                conectadas = lista.Select(p => new
+                {
+                    p.Nombre,
+                    esTele = nombre is not null && p.Nombre.Contains(nombre, StringComparison.OrdinalIgnoreCase),
+                }),
+            };
+            if (!tele.Configurada) return Results.Ok(new { control = false, pantalla });
+
+            string? tipo = null, modelo = null, error = null;
+            bool? vinculada = null, encendida = null;
+            try
+            {
+                switch (await tele.TipoAsync())
+                {
+                    case TipoTele.NetCast:
+                        tipo = "NetCast";
+                        modelo = await tele.NetCast.ModeloAsync();
+                        vinculada = tele.NetCast.Vinculada;
+                        encendida = modelo is not null;
+                        break;
+                    case TipoTele.Roku:
+                        tipo = "Roku";
+                        var info = await tele.Roku.InformacionAsync();
+                        modelo = info is null ? identidad.EnRed?.Descripcion : RokuProtocolo.Modelo(info);
+                        encendida = info is null ? null : RokuProtocolo.Encendida(info);
+                        break;
+                    default:
+                        tipo = "webOS";
+                        modelo = identidad.EnRed?.Descripcion;
+                        break;
+                }
             }
+            catch (Exception ex)
+            {
+                error = ex.Message;
+            }
+            return Results.Ok(new { control = true, ip = identidad.Ip, ipAutomatica = identidad.IpAuto, tipo, modelo, vinculada, encendida, error, pantalla });
+        });
+        api.MapPost("/tele/buscar", async (IdentidadTele identidad) =>
+        {
+            if (!identidad.IpAuto) return Results.BadRequest(new { error = "La IP de la tele está escrita en la configuración (Tele.LgIp)." });
+            var tele = await identidad.BuscarAsync();
+            return tele is null
+                ? Results.BadRequest(new { error = "No encuentro ninguna tele en la red." })
+                : Results.Ok(new { tele.Ip, descripcion = tele.Descripcion });
+        });
+        api.MapPost("/tele/pantalla", (PantallaTele datos, IdentidadTele identidad) =>
+        {
+            identidad.ElegirPantalla(string.IsNullOrWhiteSpace(datos.Nombre) ? null : datos.Nombre);
+            return Results.NoContent();
         });
         api.MapPost("/tele/codigo", async (ControlTele tele) =>
         {
@@ -234,3 +280,4 @@ public static class Endpoints
 }
 
 public sealed record CodigoTele(string Codigo);
+public sealed record PantallaTele(string? Nombre);

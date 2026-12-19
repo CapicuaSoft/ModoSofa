@@ -20,6 +20,7 @@ using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using CapicuaSoft.ModoSofa.Agente.Servicios;
 using CapicuaSoft.ModoSofa.Nucleo;
 
 namespace CapicuaSoft.ModoSofa.Agente.Efectos;
@@ -29,7 +30,7 @@ namespace CapicuaSoft.ModoSofa.Agente.Efectos;
 /// La primera vez la tele muestra un aviso que hay que aceptar con su mando; la clave que devuelve
 /// se guarda en secretos.json y las siguientes veces no pregunta.
 /// </summary>
-public sealed class TeleWebOs(Configuracion config, AlmacenSecretos secretos, ILogger<TeleWebOs> log)
+public sealed class TeleWebOs(Configuracion config, IdentidadTele identidad, AlmacenSecretos secretos, ILogger<TeleWebOs> log)
 {
     private static readonly string[] Permisos =
     [
@@ -37,13 +38,11 @@ public sealed class TeleWebOs(Configuracion config, AlmacenSecretos secretos, IL
         "READ_INPUT_DEVICE_LIST", "READ_POWER_STATE", "READ_INSTALLED_APPS", "READ_TV_CURRENT_TIME",
     ];
 
-    public bool Configurada => config.Tele.ControlarLg && !string.IsNullOrWhiteSpace(config.Tele.LgIp);
-
     public async Task EncenderAsync(CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(config.Tele.LgMac))
+        if (identidad.Mac.Length == 0)
             throw new InvalidOperationException("Falta Tele.LgMac para encender la tele.");
-        await WakeOnLan.EnviarAsync(config.Tele.LgMac);
+        await WakeOnLan.EnviarAsync(identidad.Mac);
         log.LogInformation("Tele: paquete de encendido enviado.");
     }
 
@@ -55,7 +54,7 @@ public sealed class TeleWebOs(Configuracion config, AlmacenSecretos secretos, IL
     /// <summary>Enciende la tele, espera a que responda y cambia a la entrada configurada.</summary>
     public async Task PrepararAsync(CancellationToken ct = default)
     {
-        if (config.Tele.EncenderAlEntrar && !string.IsNullOrWhiteSpace(config.Tele.LgMac))
+        if (config.Tele.EncenderAlEntrar && identidad.Mac.Length > 0)
             await EncenderAsync(ct);
         if (string.IsNullOrWhiteSpace(config.Tele.LgEntrada)) return;
 
@@ -76,7 +75,7 @@ public sealed class TeleWebOs(Configuracion config, AlmacenSecretos secretos, IL
 
     private async Task PedirAsync(string uri, JsonObject? datos, CancellationToken ct)
     {
-        if (!Configurada) throw new InvalidOperationException("La tele LG no está configurada (Tele.ControlarLg y Tele.LgIp).");
+        if (string.IsNullOrEmpty(identidad.Ip)) throw new InvalidOperationException("No se sabe la IP de la tele LG (Tele.LgIp).");
 
         using var ws = await ConectarAsync(ct);
         await RegistrarAsync(ws, ct);
@@ -94,7 +93,7 @@ public sealed class TeleWebOs(Configuracion config, AlmacenSecretos secretos, IL
 
     private async Task<ClientWebSocket> ConectarAsync(CancellationToken ct)
     {
-        foreach (var url in new[] { $"wss://{config.Tele.LgIp}:3001/", $"ws://{config.Tele.LgIp}:3000/" })
+        foreach (var url in new[] { $"wss://{identidad.Ip}:3001/", $"ws://{identidad.Ip}:3000/" })
         {
             var ws = new ClientWebSocket();
             // La tele usa un certificado autofirmado y solo se le habla dentro de la red de casa.
@@ -111,7 +110,7 @@ public sealed class TeleWebOs(Configuracion config, AlmacenSecretos secretos, IL
                 ws.Dispose();
             }
         }
-        throw new InvalidOperationException($"No se pudo conectar con la tele en {config.Tele.LgIp}.");
+        throw new InvalidOperationException($"No se pudo conectar con la tele en {identidad.Ip}.");
     }
 
     private async Task RegistrarAsync(ClientWebSocket ws, CancellationToken ct)

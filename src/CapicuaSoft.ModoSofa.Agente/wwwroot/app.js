@@ -185,11 +185,38 @@
       `<p>Mandos: ${d.mandos} · Versión ${esc(d.version)}</p>`;
   }
 
+  function pintarPantallaTele(p) {
+    const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const origen = p.automatica ? "reconocida sola" : "elegida";
+    $("tele-pantalla").innerHTML = p.nombre
+      ? `Pantalla: <b>${esc(p.nombre)}</b> (${origen}) · ${p.conectada ? "conectada" : "no conectada"}` +
+        (p.audio ? ` · sonido por «${esc(p.audio)}»` : " · el sonido no se cambia")
+      : "Pantalla: <b>sin reconocer</b>. Con la tele conectada, elige cuál es:";
+    $("tele-pantallas").innerHTML = p.conectadas.map((c, i) =>
+      `<li><code>${esc(c.nombre)}</code>${c.esTele ? "<span>📺 tele</span>"
+        : `<button class="boton-sec" data-pantalla="${i}">Es la tele</button>`}</li>`).join("");
+    $("tele-pantallas").querySelectorAll("button[data-pantalla]").forEach(b => b.onclick = async () => {
+      const nombre = p.conectadas[+b.dataset.pantalla].nombre;
+      if (!(await confirmar(`¿Usar «${nombre}» como la tele?`))) return;
+      await ModoSofa.api("/tele/pantalla", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nombre }) });
+      aviso("Pantalla de la tele guardada.");
+      cargarTele().catch(manejarError);
+    });
+    $("tele-auto").hidden = p.automatica;
+  }
+
   async function cargarTele() {
     const t = await ModoSofa.api("/tele");
     const estado = $("tele-estado");
-    if (!t.configurada) {
-      estado.textContent = "Control de la tele desactivado (Tele.ControlarLg y Tele.LgIp en la configuración).";
+    pintarPantallaTele(t.pantalla);
+    $("tele-buscar").hidden = !t.control || !t.ipAutomatica;
+    if (!t.control) {
+      estado.textContent = "Control de la tele por red desactivado (Tele.ControlarLg en la configuración).";
+      $("tele-vincular").hidden = true;
+      return;
+    }
+    if (t.error) {
+      estado.textContent = t.error;
       $("tele-vincular").hidden = true;
       return;
     }
@@ -251,6 +278,19 @@
         body: JSON.stringify({ codigo: $("tele-clave").value }) });
       aviso("Tele vinculada"); cargarTele();
     } catch (e) { aviso("La tele no aceptó el código", true); }
+  };
+  $("tele-buscar").onclick = async () => {
+    $("tele-estado").textContent = "Buscando la tele en la red…";
+    try {
+      const r = await ModoSofa.api("/tele/buscar", { method: "POST" });
+      aviso(`Tele encontrada: ${r.descripcion} en ${r.ip}`);
+    } catch (e) { aviso("No encuentro ninguna tele en la red", true); }
+    cargarTele().catch(manejarError);
+  };
+  $("tele-auto").onclick = async () => {
+    await ModoSofa.api("/tele/pantalla", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nombre: null }) });
+    aviso("La pantalla de la tele se reconocerá sola.");
+    cargarTele().catch(manejarError);
   };
   $("recargar-diag").onclick = () => cargarDiagnostico().catch(manejarError);
   $("guardar-config").onclick = guardarConfig;

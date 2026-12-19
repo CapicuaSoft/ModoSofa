@@ -15,6 +15,7 @@
 // License along with this library; if not, write to the Free Software
 // Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
 
+using CapicuaSoft.ModoSofa.Agente.Servicios;
 using CapicuaSoft.ModoSofa.Nucleo;
 
 namespace CapicuaSoft.ModoSofa.Agente.Efectos;
@@ -24,11 +25,11 @@ namespace CapicuaSoft.ModoSofa.Agente.Efectos;
 /// vinculación. Con «Inicio rápido de TV» la tele apagada sigue atendiendo la red, así que se
 /// puede encender, cambiar de entrada y apagar.
 /// </summary>
-public sealed class TeleRoku(Configuracion config, ILogger<TeleRoku> log)
+public sealed class TeleRoku(Configuracion config, IdentidadTele identidad, ILogger<TeleRoku> log)
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(5) };
 
-    private string Base => $"http://{config.Tele.LgIp}:{RokuProtocolo.Puerto}/";
+    private string Base => $"http://{identidad.Ip}:{RokuProtocolo.Puerto}/";
 
     /// <summary>Respuesta de /query/device-info, o null si no contesta una Roku.</summary>
     public async Task<string?> InformacionAsync(CancellationToken ct = default)
@@ -46,10 +47,10 @@ public sealed class TeleRoku(Configuracion config, ILogger<TeleRoku> log)
 
     public async Task EncenderAsync(CancellationToken ct = default)
     {
-        // Sin «Inicio rápido» la tele duerme del todo; por cable, a veces la despierta el
-        // Wake-on-LAN. No estorba si ya atiende la red.
-        if (!string.IsNullOrWhiteSpace(config.Tele.LgMac))
-            await WakeOnLan.EnviarAsync(config.Tele.LgMac);
+        // Tras un rato apagada, la Roku apaga también la red (comprobado con la Hisense) y solo
+        // la despierta el Wake-on-LAN, que además la enciende. No estorba si ya atiende la red.
+        if (identidad.Mac.Length > 0)
+            await WakeOnLan.EnviarAsync(identidad.Mac);
         await ReintentarAsync(() => PulsarAsync("PowerOn", ct), ct);
     }
 
@@ -62,9 +63,34 @@ public sealed class TeleRoku(Configuracion config, ILogger<TeleRoku> log)
     public async Task PrepararAsync(CancellationToken ct = default)
     {
         if (config.Tele.EncenderAlEntrar) await EncenderAsync(ct);
-        if (string.IsNullOrWhiteSpace(config.Tele.LgEntrada)) return;
-        await ReintentarAsync(() => CambiarEntradaAsync(config.Tele.LgEntrada, ct), ct);
-        log.LogInformation("Tele en {Entrada}.", config.Tele.LgEntrada);
+        var entrada = identidad.Entrada;
+        if (entrada.Length == 0 && identidad.EntradaAuto)
+        {
+            // Primera vez: la entrada a la que el usuario llamó «Computadora», «PC»…
+            entrada = await LeerAsync("query/apps", ct) is { } apps ? RokuProtocolo.EntradaDelPc(apps) ?? "" : "";
+            if (entrada.Length == 0)
+            {
+                log.LogInformation("Tele: aún no sé en qué entrada está el PC; pon la entrada a mano esta vez y la apunto.");
+                return;
+            }
+        }
+        if (entrada.Length == 0) return;
+        await ReintentarAsync(() => CambiarEntradaAsync(entrada, ct), ct);
+        log.LogInformation("Tele en {Entrada}.", entrada);
+    }
+
+    /// <summary>Con la imagen del PC ya en la tele: apunta en qué entrada está (para la próxima vez).</summary>
+    public async Task AprenderEntradaAsync(CancellationToken ct = default)
+    {
+        if (!identidad.EntradaAuto) return;
+        if (await LeerAsync("query/active-app", ct) is { } app && RokuProtocolo.EntradaActiva(app) is { } entrada)
+            identidad.RecordarEntrada(entrada);
+    }
+
+    private async Task<string?> LeerAsync(string ruta, CancellationToken ct)
+    {
+        try { return await Http.GetStringAsync(Base + ruta, ct); }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested) { return null; }
     }
 
     public async Task PulsarAsync(string tecla, CancellationToken ct = default)
@@ -77,7 +103,7 @@ public sealed class TeleRoku(Configuracion config, ILogger<TeleRoku> log)
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
         {
             throw new InvalidOperationException(
-                $"La tele Roku no responde en {config.Tele.LgIp}: ¿está enchufada, con «Inicio rápido de TV» activado?", ex);
+                $"La tele Roku no responde en {identidad.Ip}: ¿está enchufada, con «Inicio rápido de TV» activado?", ex);
         }
         using (r)
         {

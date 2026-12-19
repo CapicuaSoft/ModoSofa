@@ -38,6 +38,7 @@ public sealed class ModoServicio(
     Lanzadores lanzadores,
     Procesos procesos,
     ControlTele tele,
+    IdentidadTele identidad,
     ILogger<ModoServicio> log)
 {
     /// <summary>
@@ -103,7 +104,7 @@ public sealed class ModoServicio(
             await PasoAsync("Tele", () => tele.PrepararAsync(ct));
         }
 
-        var fragmentoTele = config.Tele.NombrePantalla;
+        var fragmentoTele = identidad.Pantalla(pantallas.Conectadas()) ?? "";
         Progreso?.Invoke("Cambiando la imagen a la tele…");
         await PasoAsync("Pantallas", async () =>
         {
@@ -137,9 +138,10 @@ public sealed class ModoServicio(
                 await Task.Delay(3000, ct);
             }
             await Task.Delay(1500, ct); // que Windows termine de recolocar el escritorio
+            await tele.AprenderEntradaAsync(ct); // la imagen del PC ya está en la tele
         });
 
-        if (!string.IsNullOrWhiteSpace(config.Audio.DispositivoSofa))
+        if (identidad.Audio(fragmentoTele) is { Length: > 0 } fragmentoAudio)
         {
             Progreso?.Invoke("Pasando el sonido a la tele…");
             await PasoAsync("Audio", async () =>
@@ -150,7 +152,7 @@ public sealed class ModoServicio(
                 // Windows crea la salida de audio HDMI de la tele unos segundos después de la imagen
                 // (comprobado con la LG: no existía 2 s después de detectar la pantalla). Sin la
                 // tele conectada no va a aparecer: se intenta una vez sin esperar.
-                var fragmento = config.Audio.DispositivoSofa;
+                var fragmento = fragmentoAudio;
                 if (pantallas.EstaConectada(fragmentoTele))
                     for (var i = 0; i < 20 && !audio.Existe(fragmento); i++) await Task.Delay(1000, ct);
                 if (audio.CambiarA(fragmento) && config.Audio.VolumenInicialSofa >= 0)
@@ -300,7 +302,7 @@ public sealed class ModoServicio(
     public async Task RecuperarAlArrancarAsync()
     {
         if (almacen.Valor.Modo != Modo.Sofa) return;
-        if (pantallas.EstaConectada(config.Tele.NombrePantalla))
+        if (identidad.Pantalla(pantallas.Conectadas()) is { } nombreTele && pantallas.EstaConectada(nombreTele))
         {
             log.LogInformation("Arranque en modo sofá con la tele conectada: se continúa.");
             if (config.Energia.EvitarSuspension) energia.EvitarSuspension();

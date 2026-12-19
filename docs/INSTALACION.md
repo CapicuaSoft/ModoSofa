@@ -34,12 +34,10 @@ que instalar la versión nueva a mano una vez.
 La configuración está en `%APPDATA%\CapicuaSoft\ModoSofa\config.json` (bandeja → *Abrir carpeta de
 configuración*, o desde el móvil en **Ajustes**, que reinicia el agente al guardar).
 
-Con la tele enchufada, abre **Ajustes → Diagnóstico** en el móvil y copia los nombres:
+La tele se reconoce sola (ver [La tele](#6-la-tele)); lo demás, según tus programas:
 
 | Clave | Qué poner |
 |---|---|
-| `Tele.NombrePantalla` | Un fragmento del nombre de la tele en «Pantallas conectadas» (por defecto `LG TV`). Debe **no** coincidir con tus monitores |
-| `Audio.DispositivoSofa` | Un fragmento de la salida de audio de la tele (por defecto `LG TV`) |
 | `Ventanas.CerrarProcesos` | Programas de trabajo que se cierran al entrar (nombre del proceso sin `.exe`) |
 | `Energia.PlanSofa` | GUID de un plan de energía (`powercfg /list`), o vacío para no tocarlo |
 | `Audio.VolumenInicialSofa` | 0-100, o -1 para no tocar el volumen |
@@ -52,8 +50,8 @@ Con la tele enchufada, abre **Ajustes → Diagnóstico** en el móvil y copia lo
 | `Lanzadores.PantallaEspera` | `false` para no mostrar la pantalla de espera al entrar |
 
 Por defecto entra en modo sofá al detectar la tele y vuelve al trabajo al desenchufarla
-(`Tele.EntrarAlConectar` y `Tele.SalirAlDesconectar`). Comprueba en el diagnóstico que
-`Tele.NombrePantalla` solo coincide con la tele y no con tus monitores.
+(`Tele.EntrarAlConectar` y `Tele.SalirAlDesconectar`). Comprueba en el móvil (**Ajustes → Tele**)
+que la pantalla reconocida es la tele y no uno de tus monitores.
 
 Los programas de `Ventanas.CerrarProcesos` se relanzan al volver (`Ventanas.RelanzarAlSalir`). Si
 alguno estaba solo en el área de notificaciones, se relanza sin abrir su ventana.
@@ -144,8 +142,24 @@ Apagar, reiniciar y suspender piden confirmación («¿Seguro…?» → «sí»)
 
 ## 6. La tele
 
-ModoSofá sabe controlar por red las teles LG y las Roku (`Tele.LgTipo`: `Auto`, `WebOs`,
-`NetCast` o `Roku`; las opciones conservan el prefijo `Lg` pero valen para todas):
+**No hace falta configurar nada**: con los valores por defecto (`Auto`), ModoSofá averigua solo
+qué tele es, dónde está y en qué entrada está el PC, y lo recuerda en
+`%APPDATA%\CapicuaSoft\ModoSofa\tele.json`:
+
+| Qué | Cómo lo averigua |
+|---|---|
+| **Dónde está en la red** (`Tele.LgIp`) | Al arrancar prueba los equipos de la red de casa en los puertos de cada marca y le pregunta su modelo (1-3 s). Si después cambia de IP, la vuelve a buscar. También se apunta su MAC para despertarla |
+| **Qué tipo es** (`Tele.LgTipo`) | Lo que contestó al buscarla: `Roku`, `NetCast` o `WebOs` |
+| **Qué pantalla es** (`Tele.NombrePantalla`) | La que se llama como la tele de la red (la Hisense dice `QLED-Series-65` por red y `QLEDSeries65` por HDMI) o es de su fabricante (`HEC` = Hisense, `GSM` = LG…). Sin tele en la red, la única que se llama «… TV» |
+| **El sonido** (`Audio.DispositivoSofa`) | La salida que se llama como su pantalla (`QLEDSeries65 (NVIDIA…)`) |
+| **La entrada del PC** (`Tele.LgEntrada`, Roku) | La primera vez, la entrada a la que llamaste «Computadora», «PC» u «Ordenador» en la tele; después, en la que se vio la imagen del PC |
+
+En el móvil, **Ajustes → Tele** muestra lo que ha averiguado, permite elegir otra pantalla
+(«Es la tele») y buscar la tele de nuevo. Lo que escribas a mano en `config.json` manda sobre lo
+automático.
+
+ModoSofá sabe controlar por red las teles LG y las Roku (las opciones conservan el prefijo `Lg`
+de cuando solo había LG, pero valen para todas):
 
 | Tipo | Teles | Qué hace |
 |---|---|---|
@@ -153,70 +167,53 @@ ModoSofá sabe controlar por red las teles LG y las Roku (`Tele.LgTipo`: `Auto`,
 | `NetCast` | Anteriores, p. ej. la 50LB5830 | Solo apagar: no se pueden encender por red |
 | `Roku` | Hisense, TCL… con Roku TV, p. ej. la Hisense 65" QLED-Series-65 | Encender, cambiar a la entrada HDMI y apagar |
 
-Aparte del control por red, la tele se reconoce por el nombre que anuncia por HDMI:
-`Tele.NombrePantalla` y `Audio.DispositivoSofa` deben contener un trozo de él. Con la tele
-conectada, el móvil → Ajustes → **Diagnóstico** lo muestra (la LG anuncia `LG TV`; la Hisense,
-`QLEDSeries65`).
+Para no controlarla por red: `"Tele": { "ControlarLg": false }`. Para no tocar el audio:
+`"Audio": { "DispositivoSofa": "" }`.
+
+### Roku
+
+En la tele (botón Inicio → **Configuración**):
+
+- *Sistema → Configuración avanzada del sistema → Control por aplicaciones móviles →*
+  **Acceso a la red: Predeterminado** (o Permisivo).
+- *Sistema → Energía →* **Inicio rápido de TV** activado.
+- Opcional: ponle a la entrada del PC un nombre como «Computadora» (*Configuración → Entradas de
+  TV →* la entrada del PC *→ Cambiar nombre*) para que ModoSofá la sepa desde la primera vez.
+
+No hace falta vincularla. Tras un rato apagada, la Roku apaga también la red: ModoSofá la
+despierta con Wake-on-LAN (que además la enciende) antes de mandarle órdenes.
 
 ### webOS
 
 1. En la tele: *Configuración → General → Dispositivos → Ajustes TV* → **Encender con
    Wi-Fi/LAN** (o «LG Connect Apps», según el modelo).
-2. Reserva una IP fija para la tele en el router y apunta su MAC.
-3. En `config.json`:
-   ```json
-   "Tele": {
-     "ControlarLg": true,
-     "LgIp": "192.168.1.50",
-     "LgMac": "AA:BB:CC:DD:EE:FF",
-     "LgEntrada": "HDMI_1"
-   }
-   ```
-4. La primera orden (p. ej. **Encender tele** desde el móvil) hace que la tele pida permiso:
+2. Con webOS la entrada no se averigua: escríbela, p. ej. `"Tele": { "LgEntrada": "HDMI_1" }`.
+3. La primera orden (p. ej. **Encender tele** desde el móvil) hace que la tele pida permiso:
    acéptalo con su mando. La clave se guarda y no vuelve a preguntar.
 
 ### NetCast
 
-1. Reserva una IP fija para la tele en el router.
-2. En `config.json`:
-   ```json
-   "Tele": {
-     "ControlarLg": true,
-     "LgTipo": "NetCast",
-     "LgIp": "192.168.1.50",
-     "EncenderAlEntrar": false,
-     "ApagarAlSalir": true
-   }
-   ```
-3. Con la tele encendida, en el móvil → tarjeta **Tele** → **Mostrar código en la tele**, escribe
-   el código que aparece y pulsa **Vincular**. Se guarda en `secretos.json`.
+1. Con la tele encendida (apagada no atiende la red, así que no se puede encender desde el PC),
+   en el móvil → tarjeta **Tele** → **Mostrar código en la tele**, escribe el código que aparece y
+   pulsa **Vincular**. Se guarda en `secretos.json`.
+2. Conviene `"Tele": { "EncenderAlEntrar": false }`.
 
 Al volver a trabajar la tele se apaga unos 8 s después de la orden.
 
-### Roku
+### A mano
 
-1. En la tele (botón Inicio → **Configuración**):
-   - *Sistema → Configuración avanzada del sistema → Control por aplicaciones móviles →*
-     **Acceso a la red: Predeterminado** (o Permisivo).
-   - *Sistema → Energía →* **Inicio rápido de TV** activado: así apagada sigue atendiendo la
-     red y se puede encender desde el PC.
-2. Apunta su IP (*Configuración → Red → Acerca de*) y resérvala en el router.
-3. Mira qué entrada HDMI usa el PC (la Hisense la llama «Computadora» si se le pone ese nombre).
-4. En `config.json`:
-   ```json
-   "Tele": {
-     "NombrePantalla": "QLEDSeries65",
-     "ControlarLg": true,
-     "LgTipo": "Roku",
-     "LgIp": "192.168.1.50",
-     "LgEntrada": "HDMI_2",
-     "EncenderAlEntrar": true,
-     "ApagarAlSalir": true
-   },
-   "Audio": { "DispositivoSofa": "QLEDSeries65" }
-   ```
-   No hace falta vincularla. `LgMac` es opcional (Wake-on-LAN por si «Inicio rápido» está
-   desactivado y la tele va por cable).
+Si prefieres fijarlo todo (p. ej. si hay dos teles en casa):
+
+```json
+"Tele": {
+  "NombrePantalla": "QLEDSeries65",
+  "LgTipo": "Roku",
+  "LgIp": "192.168.1.50",
+  "LgMac": "C4:8A:CE:10:87:7C",
+  "LgEntrada": "HDMI_2"
+},
+"Audio": { "DispositivoSofa": "QLEDSeries65" }
+```
 
 ## 7. RetroArch
 

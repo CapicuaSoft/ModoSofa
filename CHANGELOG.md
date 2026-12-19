@@ -8,6 +8,31 @@ Las notas largas de cada release (artefactos e instalación) están en
 
 ## [No publicado]
 
+## [1.2.1] - 2026-12-18
+
+### Añadido
+
+- **La tele se reconoce sola**, sin tocar la configuración. Con `Auto` (el valor por defecto en
+  `Tele.NombrePantalla`, `Tele.LgIp`, `Tele.LgEntrada` y `Audio.DispositivoSofa`), ModoSofá busca
+  la tele en la red (puertos de Roku, LG NetCast y LG webOS, confirmando con su API), se apunta
+  su IP, tipo y MAC, reconoce cuál de las pantallas es (por su modelo, su fabricante o por
+  llamarse «… TV»), saca el sonido por la salida del mismo nombre y, en Roku, aprende en qué
+  entrada está el PC. Lo recuerda en `tele.json` y, si la tele cambia de IP, la vuelve a buscar.
+- **Tarjeta «Tele» en el móvil** (Ajustes): lo que se ha reconocido, las pantallas conectadas con
+  un botón «Es la tele» para elegir otra, «Buscar la tele en la red» y «Reconocer la pantalla
+  sola».
+
+### Cambiado
+
+- Valores por defecto de una instalación nueva: todo en `Auto` y `Tele.ControlarLg` activado.
+  Las configuraciones existentes conservan lo que tengan escrito.
+
+### Corregido
+
+- **Encender una Roku que lleva rato apagada:** tras un tiempo en reposo apaga también la red y
+  no atendía la orden. Ahora se despierta antes con Wake-on-LAN (la MAC se apunta al encontrarla;
+  `Tele.LgMac` ya no hace falta).
+
 ## [1.2.0] - 2026-12-18
 
 ### Añadido
