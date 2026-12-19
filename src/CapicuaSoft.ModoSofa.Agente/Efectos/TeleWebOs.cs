@@ -75,7 +75,7 @@ public sealed class TeleWebOs(Configuracion config, IdentidadTele identidad, Alm
 
     private async Task PedirAsync(string uri, JsonObject? datos, CancellationToken ct)
     {
-        if (string.IsNullOrEmpty(identidad.Ip)) throw new InvalidOperationException("No se sabe la IP de la tele LG (Tele.LgIp).");
+        if (string.IsNullOrEmpty(identidad.Ip)) throw new TeleNoResponde("No se sabe la IP de la tele LG (Tele.LgIp).");
 
         using var ws = await ConectarAsync(ct);
         await RegistrarAsync(ws, ct);
@@ -110,7 +110,7 @@ public sealed class TeleWebOs(Configuracion config, IdentidadTele identidad, Alm
                 ws.Dispose();
             }
         }
-        throw new InvalidOperationException($"No se pudo conectar con la tele en {identidad.Ip}.");
+        throw new TeleNoResponde($"No se pudo conectar con la tele en {identidad.Ip}.");
     }
 
     private async Task RegistrarAsync(ClientWebSocket ws, CancellationToken ct)

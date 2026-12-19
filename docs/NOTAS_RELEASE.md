@@ -1,4 +1,4 @@
-**ModoSofá 1.2.1**: la tele se reconoce sola, y teles Roku (Hisense, TCL…).
+**ModoSofá 1.2.2**: la tele se reconoce sola, y teles Roku (Hisense, TCL…).
 
 > Si tienes una versión anterior en el PC, **se actualiza sola** en modo trabajo (una vez al
 > día, o al arrancar). Si Windows tiene **Smart App Control** activado, bloquea el instalador (no está
@@ -18,6 +18,13 @@
   tele» desde el móvil y Alexa. No hace falta vincularlas. Si lleva rato apagada (entonces la
   Roku apaga también la red), se despierta con Wake-on-LAN. Probado con la Hisense 65"
   QLED-Series-65.
+
+## Corregido
+
+- «Apagar tele» con la tele ya apagada (al volver al trabajo tras apagarla con su mando) ya no
+  da error.
+- El log ya no se llena de avisos cuando Windows no deja consultar las pantallas un momento
+  (sesión bloqueada, escritorio remoto, pantallas apagándose).
 
 ## Si actualizas
 
@@ -43,20 +50,20 @@ Con una LG no hay que cambiar nada.
 ## Si usas Alexa
 
 La Lambda y los modelos del skill no cambian desde la 1.1.0. Si vienes de la 1.0.x, sube
-`lambda-modosofa-1.2.1.zip` y pega el modelo de tu idioma en el *JSON Editor* (pasos en
+`lambda-modosofa-1.2.2.zip` y pega el modelo de tu idioma en el *JSON Editor* (pasos en
 [`docs/INSTALACION.md`](https://github.com/CapicuaSoft/ModoSofa/blob/main/docs/INSTALACION.md)).
 
 ## Descargas
 
 | Archivo | Qué es | Dónde va |
 |---|---|---|
-| `ModoSofa-Setup-1.2.1.exe` | **Instalador** (recomendado) | El PC |
-| `ModoSofa-1.2.1-win-x64-portable.zip` | La misma aplicación sin instalador | El PC |
-| `modosofa-1.2.1.apk` | App Android firmada (panel + encender el PC) | El móvil |
-| `lambda-modosofa-1.2.1.zip` | Función de AWS Lambda (Python 3.13) | AWS |
-| `modelo-alexa-es-ES-1.2.1.json` | Modelo de interacción del skill (España) | Alexa Developer Console |
-| `modelo-alexa-es-MX-1.2.1.json` | Modelo de interacción del skill (México) | Alexa Developer Console |
-| `modelo-alexa-es-US-1.2.1.json` | Modelo de interacción del skill (Estados Unidos) | Alexa Developer Console |
+| `ModoSofa-Setup-1.2.2.exe` | **Instalador** (recomendado) | El PC |
+| `ModoSofa-1.2.2-win-x64-portable.zip` | La misma aplicación sin instalador | El PC |
+| `modosofa-1.2.2.apk` | App Android firmada (panel + encender el PC) | El móvil |
+| `lambda-modosofa-1.2.2.zip` | Función de AWS Lambda (Python 3.13) | AWS |
+| `modelo-alexa-es-ES-1.2.2.json` | Modelo de interacción del skill (España) | Alexa Developer Console |
+| `modelo-alexa-es-MX-1.2.2.json` | Modelo de interacción del skill (México) | Alexa Developer Console |
+| `modelo-alexa-es-US-1.2.2.json` | Modelo de interacción del skill (Estados Unidos) | Alexa Developer Console |
 | `SHA256SUMS.txt` | Sumas de comprobación (las usa la autoactualización) | — |
 
 ModoSofá es gratuito. Si te resulta útil, puedes [invitarme a un café](https://paypal.me/jbautistamartin).

@@ -8,6 +8,16 @@ Las notas largas de cada release (artefactos e instalación) están en
 
 ## [No publicado]
 
+## [1.2.2] - 2026-12-18
+
+### Corregido
+
+- **«Apagar tele» con la tele ya apagada** (sin red) ya no es un error: se anota que ya estaba
+  apagada. Pasaba al volver al trabajo tras apagar la tele con su mando.
+- **Consultas de pantallas pasajeras** (sesión bloqueada, escritorio remoto, pantallas
+  cambiando o apagándose) ya no llenan el log de avisos con su traza: se anota una vez y se
+  reintenta.
+
 ## [1.2.1] - 2026-12-18
 
 ### Añadido

@@ -21,6 +21,12 @@ using CapicuaSoft.ModoSofa.Nucleo;
 namespace CapicuaSoft.ModoSofa.Agente.Efectos;
 
 /// <summary>
+/// La tele no contesta en la red: apagada del todo, desenchufada o sin red. Al apagarla no es un
+/// error (ya lo está); al encenderla o mandarle otra orden, sí.
+/// </summary>
+public sealed class TeleNoResponde(string mensaje, Exception? causa = null) : InvalidOperationException(mensaje, causa);
+
+/// <summary>
 /// La tele por red, sea del tipo que sea: LG webOS (encender, entrada, apagar), LG NetCast (solo
 /// apagar) o Roku (encender, entrada, apagar). Con <c>Tele.LgTipo = "Auto"</c> vale el tipo que se
 /// encontró al buscarla en la red y, si la IP es fija, se le pregunta. Con la IP automática, si la
@@ -68,15 +74,26 @@ public sealed class ControlTele(Configuracion config, IdentidadTele identidad, T
         }
     }, ct);
 
-    public Task ApagarAsync(CancellationToken ct = default) => ConReintentoAsync(async () =>
+    /// <summary>Apaga la tele. Si no contesta en la red, es que ya está apagada: no es un error.</summary>
+    public async Task ApagarAsync(CancellationToken ct = default)
     {
-        switch (await TipoAsync(ct))
+        try
         {
-            case TipoTele.NetCast: await netCast.ApagarAsync(ct); break;
-            case TipoTele.Roku: await roku.ApagarAsync(ct); break;
-            default: await webOs.ApagarAsync(ct); break;
+            await ConReintentoAsync(async () =>
+            {
+                switch (await TipoAsync(ct))
+                {
+                    case TipoTele.NetCast: await netCast.ApagarAsync(ct); break;
+                    case TipoTele.Roku: await roku.ApagarAsync(ct); break;
+                    default: await webOs.ApagarAsync(ct); break;
+                }
+            }, ct);
         }
-    }, ct);
+        catch (TeleNoResponde)
+        {
+            log.LogInformation("Tele: no contesta en la red; ya estaba apagada.");
+        }
+    }
 
     /// <summary>Al entrar en modo sofá: encender y cambiar de entrada (en NetCast, nada).</summary>
     public Task PrepararAsync(CancellationToken ct = default) => ConReintentoAsync(async () =>

@@ -82,11 +82,19 @@ public sealed class TeleNetCast(IdentidadTele identidad, AlmacenSecretos secreto
         log.LogInformation("Tele: {Tecla}.", tecla);
     }
 
-    private Task<HttpResponseMessage> Enviar(HttpMethod metodo, string ruta, string? xml, CancellationToken ct)
+    private async Task<HttpResponseMessage> Enviar(HttpMethod metodo, string ruta, string? xml, CancellationToken ct)
     {
         var peticion = new HttpRequestMessage(metodo, Base + ruta);
         peticion.Headers.UserAgent.ParseAdd(NetCastProtocolo.AgenteDeUsuario);
         if (xml is not null) peticion.Content = new StringContent(xml, Encoding.UTF8, "text/xml");
-        return Http.SendAsync(peticion, ct);
+        try
+        {
+            return await Http.SendAsync(peticion, ct);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
+        {
+            // Las NetCast apagadas no escuchan la red.
+            throw new TeleNoResponde($"La tele no responde en {identidad.Ip}: ¿está encendida?", ex);
+        }
     }
 }

@@ -19,6 +19,15 @@ using System.Runtime.InteropServices;
 
 namespace CapicuaSoft.ModoSofa.Agente.Win32;
 
+/// <summary>
+/// Windows no deja consultar las pantallas en este momento: sesión bloqueada o escritorio seguro
+/// (5), sesión de escritorio remoto (50) o pantallas cambiando o apagándose (87). Es pasajero.
+/// </summary>
+public sealed class PantallasNoDisponibles(int codigo) : InvalidOperationException($"QueryDisplayConfig: {codigo}")
+{
+    public int Codigo => codigo;
+}
+
 /// <summary>Pantalla conectada según la API CCD (QueryDisplayConfig).</summary>
 public sealed record PantallaInfo(string Nombre, bool Activa, string Conector);
 
@@ -192,11 +201,13 @@ public sealed class Pantallas(ILogger<Pantallas> log)
         for (var intento = 0; intento < 3; intento++)
         {
             var e = GetDisplayConfigBufferSizes(flags, out var nRutas, out var nModos);
+            if (e is ERROR_ACCESS_DENIED or ERROR_NOT_SUPPORTED or ERROR_INVALID_PARAMETER) throw new PantallasNoDisponibles(e);
             if (e != 0) throw new InvalidOperationException($"GetDisplayConfigBufferSizes: {e}");
             var rutas = new DISPLAYCONFIG_PATH_INFO[nRutas];
             var modos = new DISPLAYCONFIG_MODE_INFO[nModos];
             e = QueryDisplayConfig(flags, ref nRutas, rutas, ref nModos, modos, IntPtr.Zero);
             if (e == ERROR_INSUFFICIENT_BUFFER) continue; // la topología cambió entre las dos llamadas
+            if (e is ERROR_ACCESS_DENIED or ERROR_NOT_SUPPORTED or ERROR_INVALID_PARAMETER) throw new PantallasNoDisponibles(e);
             if (e != 0) throw new InvalidOperationException($"QueryDisplayConfig: {e}");
             return (rutas[..(int)nRutas], modos[..(int)nModos]);
         }
@@ -234,6 +245,9 @@ public sealed class Pantallas(ILogger<Pantallas> log)
     private const uint DISPLAYCONFIG_PATH_MODE_IDX_INVALID = 0xFFFFFFFF;
     private const uint DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME = 2;
     private const int ERROR_INSUFFICIENT_BUFFER = 122;
+    private const int ERROR_ACCESS_DENIED = 5;
+    private const int ERROR_NOT_SUPPORTED = 50;
+    private const int ERROR_INVALID_PARAMETER = 87;
 
     [DllImport("user32.dll")]
     private static extern int GetDisplayConfigBufferSizes(uint flags, out uint numPathArrayElements, out uint numModeInfoArrayElements);

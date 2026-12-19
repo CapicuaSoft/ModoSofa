@@ -148,7 +148,7 @@ public sealed class IdentidadTele(Configuracion config, ILogger<IdentidadTele> l
         await BuscarAsync(ct);
         return Ip is { Length: > 0 } encontrada
             ? encontrada
-            : throw new InvalidOperationException("No encuentro la tele en la red: ¿está enchufada y conectada al router? (o escribe Tele.LgIp)");
+            : throw new TeleNoResponde("No encuentro la tele en la red: ¿está enchufada y conectada al router? (o escribe Tele.LgIp)");
     }
 
     /// <summary>

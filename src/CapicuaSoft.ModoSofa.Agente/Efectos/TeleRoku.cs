@@ -102,7 +102,7 @@ public sealed class TeleRoku(Configuracion config, IdentidadTele identidad, ILog
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
         {
-            throw new InvalidOperationException(
+            throw new TeleNoResponde(
                 $"La tele Roku no responde en {identidad.Ip}: ¿está enchufada, con «Inicio rápido de TV» activado?", ex);
         }
         using (r)

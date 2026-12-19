@@ -32,6 +32,7 @@ public sealed class VigilantePantallas(
     {
         var detector = new DetectorTele(config.Tele.EsperaDeteccionMs);
         string? ultimoError = null;
+        var noDisponibles = false;
 
         while (!ct.IsCancellationRequested)
         {
@@ -55,6 +56,16 @@ public sealed class VigilantePantallas(
                         break;
                 }
                 ultimoError = null;
+                if (noDisponibles) log.LogInformation("Las pantallas se pueden consultar de nuevo.");
+                noDisponibles = false;
+            }
+            catch (PantallasNoDisponibles ex)
+            {
+                // Sesión bloqueada, escritorio remoto o pantallas cambiando: se espera sin cambiar
+                // el estado de la tele y sin llenar el log.
+                if (!noDisponibles)
+                    log.LogInformation("Windows no deja consultar las pantallas ahora (código {Codigo}: sesión bloqueada, escritorio remoto o pantallas cambiando); se reintenta.", ex.Codigo);
+                noDisponibles = true;
             }
             catch (Exception ex) when (ex.Message != ultimoError)
             {
